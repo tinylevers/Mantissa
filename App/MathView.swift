@@ -414,6 +414,7 @@ private struct SymbolView: View {
 
 private struct Caret: View {
   let size: CGFloat
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var dim = false
 
   var body: some View {
@@ -421,7 +422,11 @@ private struct Caret: View {
       .fill(Color.accentColor)
       .frame(width: 2, height: size * 1.15)
       .opacity(dim ? 0.1 : 1)
-      .onAppear { withAnimation(.easeInOut(duration: 0.55).repeatForever(autoreverses: true)) { dim = true } }
+      // The caret blinks, except for a person who has asked for less motion: then it stays still.
+      .onAppear {
+        guard !reduceMotion else { return }
+        withAnimation(.easeInOut(duration: 0.55).repeatForever(autoreverses: true)) { dim = true }
+      }
   }
 }
 
