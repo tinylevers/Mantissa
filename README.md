@@ -233,9 +233,7 @@ swift test
 ## Licence
 
 Mantissa is free software under the GNU General Public License, version 3 (GPL-3.0): Copyright (c) 2026 Kosuke Satake
-(see [LICENSE](LICENSE)). It has no third-party code or data: see [THIRD_PARTY.md](THIRD_PARTY.md). Everything published
-before the switch to GPL-3.0, including versions 1.0.0 to 1.1.1 and the commits before the one that replaced `LICENSE`,
-stays under the MIT licence.
+(see [LICENSE](LICENSE)). It has no third-party code or data: see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 Mantissa is the official name of this project and <https://github.com/kosuke-apps/Mantissa> its official source;
 forks use another name. The iPhone app on the App Store is offered under Apple's standard end user licence agreement.
