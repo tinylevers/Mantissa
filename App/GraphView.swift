@@ -350,7 +350,7 @@ struct GraphCard: View {
     let v = graph.viewport
     let gridColor = Color.secondary.opacity(0.22)
     let axisColor = Color.primary.opacity(0.7)
-    let labelColor = Color.secondary
+    let labelColor = Color.supporting
 
     func label(_ value: Double, step: Double) -> String {
       let text = format(value, step: step)

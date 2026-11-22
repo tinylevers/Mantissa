@@ -74,7 +74,7 @@ struct KeyboardView: View {
       controlButton(systemImage: "arrow.right", accessibility: "Move right", repeats: true) { model.press(.right) }
       controlButton(systemImage: "return", accessibility: "New line") { model.press(.newLine) }
       // Everything at once, where the delete key takes one step at a time.
-      controlButton("AC", accessibility: "Clear all", tint: .accentColor) { model.clearAll() }
+      controlButton("AC", accessibility: "Clear all", tint: .accentText) { model.clearAll() }
       controlButton(systemImage: "delete.left", accessibility: "Delete", repeats: true) { model.press(.backspace) }
     }
     .frame(height: 44)

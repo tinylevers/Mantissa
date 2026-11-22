@@ -165,7 +165,7 @@ struct CalculatorScreen: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(Color.accentColor.opacity(0.14), in: Capsule())
-            .foregroundStyle(Color.accentColor)
+            .foregroundStyle(Color.accentText)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Angle unit")
@@ -312,11 +312,11 @@ private struct InputView: View {
           }
           .overlay(alignment: .leading) {
             if editor.isEmpty && index == 0 {
-              Text("Enter an expression or an equation…").scaledFont(size: 24 * window.contentScale).foregroundStyle(
-                .secondary
-              )
-              .lineLimit(3).fixedSize(horizontal: false, vertical: true)
-              .allowsHitTesting(false)
+              Text("Enter an expression or an equation…").scaledFont(size: 24 * window.contentScale)
+                .foregroundStyle(Color.supporting)
+                // At the largest text sizes it shrinks to two lines inside the row instead of running out of it.
+                .lineLimit(2).minimumScaleFactor(0.5)
+                .allowsHitTesting(false)
             }
           }
         }
@@ -334,7 +334,10 @@ private struct InputView: View {
         Button {
           model.clearAll()
         } label: {
-          Image(systemName: "xmark.circle.fill").scaledFont(size: 22).foregroundStyle(.secondary)
+          // A solid disc with the page's own colour for the cross: 6:1 or more, where the faded disc was 2:1.
+          Image(systemName: "xmark.circle.fill").scaledFont(size: 22)
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(Color(.systemBackground), Color.accentText)
         }
         .accessibilityLabel("Clear")
       }
@@ -407,14 +410,14 @@ private struct ResultView: View {
           }
           if let decimal = answer.decimal {
             HStack(spacing: 6) {
-              Text("≈").scaledFont(size: 22 * k).foregroundStyle(.secondary)
+              Text("≈").scaledFont(size: 22 * k).foregroundStyle(Color.supporting)
               ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: decimal, size: 24 * k) }
             }
           }
-          if answer.hasNoRealValue { Text("This has no real value.").font(.footnote).foregroundStyle(.secondary) }
+          if answer.hasNoRealValue { Text("This has no real value.").font(.footnote).foregroundStyle(Color.supporting) }
           ForEach(Array(answer.forms.enumerated()), id: \.offset) { _, form in
             VStack(alignment: .leading, spacing: 2) {
-              Text(Self.title(of: form.kind)).font(.footnote).foregroundStyle(.secondary)
+              Text(Self.title(of: form.kind)).font(.footnote).foregroundStyle(Color.supporting)
               ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: form.nodes, size: 26 * k) }
             }
             .padding(.top, 6)
@@ -436,7 +439,7 @@ private struct ResultView: View {
 
   private func warning(_ message: LocalizedStringKey) -> some View {
     Label {
-      Text(message).scaledFont(size: 14 * k).foregroundStyle(.secondary)
+      Text(message).scaledFont(size: 14 * k).foregroundStyle(Color.supporting)
     } icon: {
       Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.accentColor)
     }
@@ -454,7 +457,7 @@ private struct SolutionsView: View {
   /// "Solve for  x  a  b": the letters of an equation, the one in use filled.
   private var choices: some View {
     HStack(spacing: 8) {
-      Text("Solve for").scaledFont(size: 15).foregroundStyle(.secondary)
+      Text("Solve for").scaledFont(size: 15).foregroundStyle(Color.supporting)
       ForEach(solutions.choices, id: \.self) { letter in
         let selected = letter == solutions.chosen
         Button {
@@ -489,7 +492,7 @@ private struct SolutionsView: View {
         case .report:
           if let heading = solutions.heading {
             ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: heading, size: 24 * k) }
-              .foregroundStyle(.secondary)
+              .foregroundStyle(Color.supporting)
           }
           // A report has many rows, so the values are set smaller than a single answer is.
           Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
@@ -508,18 +511,19 @@ private struct SolutionsView: View {
           Text(value ? "True" : "False").scaledFont(size: 28 * k)
         case .periodic(let integer):
           ForEach(Array(solutions.lines.enumerated()), id: \.offset) { _, line in row(line) }
-          Text("\(integer) is any integer").scaledFont(size: 18 * k).foregroundStyle(.secondary)
+          Text("\(integer) is any integer").scaledFont(size: 18 * k).foregroundStyle(Color.supporting)
         case .dependent(let free):
           ForEach(Array(solutions.lines.enumerated()), id: \.offset) { _, line in row(line) }
-          Text("\(free.joined(separator: ", ")) can be any number").scaledFont(size: 18 * k).foregroundStyle(.secondary)
+          Text("\(free.joined(separator: ", ")) can be any number")
+            .scaledFont(size: 18 * k).foregroundStyle(Color.supporting)
         case .intervals:
           ForEach(Array(solutions.lines.enumerated()), id: \.offset) { index, line in
-            if index > 0 { Text("or").scaledFont(size: 18 * k).foregroundStyle(.secondary) }
+            if index > 0 { Text("or").scaledFont(size: 18 * k).foregroundStyle(Color.supporting) }
             row(line)
           }
           if let notation = solutions.notation {
             ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: notation, size: 24 * k) }
-              .foregroundStyle(.secondary)
+              .foregroundStyle(Color.supporting)
           }
         }
       }
@@ -543,7 +547,7 @@ private struct SolutionsView: View {
       ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: line.exact, size: size ?? 32 * k) }
       if let decimal = line.decimal {
         HStack(spacing: 6) {
-          if !line.decimalIsLabelled { Text("≈").scaledFont(size: 20 * k).foregroundStyle(.secondary) }
+          if !line.decimalIsLabelled { Text("≈").scaledFont(size: 20 * k).foregroundStyle(Color.supporting) }
           ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: decimal, size: decimalSize ?? 22 * k) }
         }
       }
