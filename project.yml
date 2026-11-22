@@ -31,7 +31,8 @@ targets:
         CFBundleDisplayName: Mantissa
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSHumanReadableCopyright: Copyright © 2026 Kosuke Satake. MIT License.
+        NSHumanReadableCopyright: Copyright © 2026 Kosuke Satake. GPL-3.0 License.
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

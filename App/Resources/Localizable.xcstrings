@@ -629,13 +629,35 @@
         }
       }
     },
-    "Mantissa is free software under the MIT License. It uses no third-party code: the number types, the algebra and the graphing are written for it.": {
+    "Mantissa is free software: you can redistribute it and change it under the terms of the GNU General Public License, version 3. It uses no third-party code: the number types, the algebra and the graphing are written for it.": {
       "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantissa は MIT ライセンスのフリーソフトウェアです．第三者のコードは使っていません．数の型，代数，グラフ描画はすべてこのアプリのために書かれています．"
+            "value": "Mantissa はフリーソフトウェアです．GNU General Public License バージョン 3 の条件のもとで，再配布や変更ができます．第三者のコードは使っていません．数の型，代数，グラフ描画はすべてこのアプリのために書かれています．"
+          }
+        }
+      }
+    },
+    "Source code": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースコード"
+          }
+        }
+      }
+    },
+    "Full text of the license": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライセンス全文"
           }
         }
       }

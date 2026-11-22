@@ -139,6 +139,9 @@ struct CalculatorScreen: View {
     } label: {
       Text(model.keyboardMode.chip)
         .scaledFont(size: 13, weight: .semibold)
+        // At the largest text sizes the name shrinks to fit the bar instead of being cut ("STAN…").
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background(Color.primary.opacity(0.1), in: Capsule())
@@ -157,6 +160,8 @@ struct CalculatorScreen: View {
         } label: {
           Text(model.angleUnit == .radians ? "RAD" : "DEG")
             .scaledFont(size: 13, weight: .semibold)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(Color.accentColor.opacity(0.14), in: Capsule())
