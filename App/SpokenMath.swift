@@ -14,7 +14,7 @@ enum SpokenMath {
 
   // MARK: Words
 
-  private static func word(_ key: String) -> String { Localizer.string(key) }
+  fileprivate static func word(_ key: String) -> String { Localizer.string(key) }
 
   private static func phrase(_ key: String, _ parts: String...) -> String {
     String(format: Localizer.string(key), arguments: parts)
@@ -159,5 +159,25 @@ enum SpokenMath {
     }
     return phrase(
       "matrix with %1$@ rows and %2$@ columns. %3$@", String(rows), String(columns), spokenRows.joined(separator: " "))
+  }
+}
+
+extension SpokenMath {
+  /// A problem of the history as it is read out: what was typed, then what it came to ("2 plus 3 equals 5", "x squared minus 5 x
+  /// plus 6 equals 0, x equals 2, x equals 3", "square root of 2, approximately 1.41421356237", "sine of x, Graph").
+  static func text(of entry: HistoryEntry) -> String {
+    let problem = entry.lines.map { text(of: $0) }.joined(separator: ", ")
+    let sentence: String
+    if !entry.exact.isEmpty {
+      // A problem that already says "=" (an equation) or compares (an inequality) is followed by its solutions, not by "equals".
+      let isRelation = entry.text.contains { "=<>≤≥≠".contains($0) }
+      sentence = problem + (isRelation ? ", " : " \(word("equals")) ") + text(of: entry.exact)
+    } else if let decimal = entry.decimal {
+      sentence = problem + ", \(word("approximately")) " + text(of: decimal)
+    } else {
+      sentence = problem + ", " + word("Graph")
+    }
+    // The solutions are joined with a typed space after the comma: one space is all that is read.
+    return sentence.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
   }
 }

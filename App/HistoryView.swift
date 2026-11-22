@@ -182,6 +182,9 @@ private struct HistoryRow: View {
           .foregroundStyle(Color.accentColor)
         }
       }
+      // What was typed and what it came to are read as one sentence; the star is its own control beside it.
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(SpokenMath.text(of: entry))
       Spacer(minLength: 0)
       Button {
         model.history.toggleSaved(entry.id)

@@ -1806,6 +1806,17 @@
         }
       }
     },
+    "approximately": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "約"
+          }
+        }
+      }
+    },
     "is less than": {
       "extractionState": "manual",
       "localizations": {

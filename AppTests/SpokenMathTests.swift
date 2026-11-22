@@ -88,4 +88,33 @@ final class SpokenMathTests: XCTestCase {
     XCTAssertEqual(
       SpokenMath.text(of: [.matrix(rows: 2, columns: 2, cells: cells)]), "2行2列の行列．1行目：1，2． 2行目：3，4．")
   }
+
+  // MARK: The history
+
+  private func entry(_ problem: String, exact: String? = nil, decimal: String? = nil) -> HistoryEntry {
+    HistoryEntry(
+      date: Date(), lines: [nodes(problem)], exact: exact.map(nodes) ?? [], decimal: decimal.map(nodes))
+  }
+
+  func testAHistoryRowIsReadAsTheProblemAndWhatItCameTo() {
+    // A sum: "equals" joins the problem and its value.
+    XCTAssertEqual(SpokenMath.text(of: entry("2+3", exact: "5")), "2 plus 3 equals 5")
+    // An equation already says "equals": its solutions follow after a comma.
+    // The history keeps the solutions on one line, joined by ", " as `SolutionsDisplay.summary` does.
+    var solved = entry("x^2-5x+6=0")
+    solved.exact = nodes("x=2") + [.symbol(","), .symbol(" ")] + nodes("x=3")
+    XCTAssertEqual(SpokenMath.text(of: solved), "x squared minus 5 x plus 6 equals 0, x equals 2 comma x equals 3")
+    // An inequality too.
+    XCTAssertEqual(SpokenMath.text(of: entry("x>1", exact: "x>1")), "x is greater than 1, x is greater than 1")
+    // Only a value was added (the problem was exact already).
+    XCTAssertEqual(SpokenMath.text(of: entry("1/3", decimal: "0.333")), "1 over 3, approximately 0.333")
+    // A function that is only drawn.
+    XCTAssertEqual(SpokenMath.text(of: entry("sin(x)")), "sine of x, Graph")
+  }
+
+  func testAHistoryRowInJapaneseUsesItsOwnWords() {
+    Localizer.bundle = AppLanguage.japanese.bundle
+    XCTAssertEqual(SpokenMath.text(of: entry("2+3", exact: "5")), "2 プラス 3 イコール 5")
+    XCTAssertEqual(SpokenMath.text(of: entry("1/3", decimal: "0.333")), "3分の1, 約 0.333")
+  }
 }
