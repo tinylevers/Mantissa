@@ -1,6 +1,7 @@
 # Third-party material
 
-Mantissa's own code is under the MIT licence (`LICENSE`, Copyright (c) 2026 Kosuke Satake).
+Mantissa's own code is under the GNU General Public License, version 3 (`LICENSE`, Copyright (c) 2026 Kosuke Satake);
+versions 1.0.0 to 1.1.1 were released under the MIT licence.
 
 ## Shipped in the app
 

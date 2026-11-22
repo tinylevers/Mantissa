@@ -181,8 +181,8 @@ the iPad in any orientation.
 
 ## Accuracy
 
-Mantissa is for studying and everyday sums, not for work where a wrong digit costs something; the MIT licence gives no
-warranty (see [LICENSE](LICENSE)). What is checked:
+Mantissa is for studying and everyday sums, not for work where a wrong digit costs something; the GNU General Public License
+gives no warranty (see [LICENSE](LICENSE)). What is checked:
 
 - **Exact answers** (`3√3`, `π/6 + 2πn`, `ln 2`) are built from whole-number arithmetic and are exact. An antiderivative is
   differentiated and compared with the integrand at several points before it is shown, and one that does not match is dropped. A
@@ -232,8 +232,12 @@ swift test
 
 ## Licence
 
-Mantissa is released under the MIT licence: Copyright (c) 2026 Kosuke Satake (see [LICENSE](LICENSE)). It has no
-third-party code or data: see [THIRD_PARTY.md](THIRD_PARTY.md).
+Mantissa is free software under the GNU General Public License, version 3 (GPL-3.0): Copyright (c) 2026 Kosuke Satake
+(see [LICENSE](LICENSE)). It has no third-party code or data: see [THIRD_PARTY.md](THIRD_PARTY.md). Versions 1.0.0 to
+1.1.1 were released under the MIT licence and stay under it.
+
+Mantissa is the official name of this project and <https://github.com/kosuke-apps/Mantissa> its official source;
+forks use another name. The iPhone app on the App Store is offered under Apple's standard end user licence agreement.
 
 This project accepts issues, not code contributions.
 
