@@ -629,13 +629,57 @@
         }
       }
     },
-    "Mantissa is free software: you can redistribute it and change it under the terms of the GNU General Public License, version 3. It uses no third-party code: the number types, the algebra and the graphing are written for it.": {
+    "The copy of Mantissa from the App Store is licensed to you under Apple's standard Licensed Application End User License Agreement. The source code is free software under the GNU General Public License, version 3.": {
       "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantissa はフリーソフトウェアです．GNU General Public License バージョン 3 の条件のもとで，再配布や変更ができます．第三者のコードは使っていません．数の型，代数，グラフ描画はすべてこのアプリのために書かれています．"
+            "value": "App Store から入手した Mantissa のコピーは，Apple 標準の使用許諾契約（Licensed Application End User License Agreement）のもとで，あなたに使用許諾されます．ソースコードは，GNU General Public License バージョン 3 のもとでのフリーソフトウェアです．"
+          }
+        }
+      }
+    },
+    "Mantissa uses no third-party code: the number types, the algebra and the graphing are written for it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantissa は第三者のコードを使っていません．数の型，代数，グラフ描画はすべてこのアプリのために書かれています．"
+          }
+        }
+      }
+    },
+    "License text on gnu.org": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gnu.org のライセンス全文"
+          }
+        }
+      }
+    },
+    "GNU General Public License": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GNU General Public License"
+          }
+        }
+      }
+    },
+    "The license text could not be loaded. It is at the address on the previous screen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライセンスの全文を読み込めませんでした．前の画面のアドレスにあります．"
           }
         }
       }
