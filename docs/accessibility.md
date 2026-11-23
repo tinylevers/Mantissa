@@ -30,12 +30,23 @@ What Mantissa does for VoiceOver, larger text, and people who cannot tap small t
 - The audit tests have the new screens (a report, a regression with its graph, the Statistics, Probability and Matrix keys); like the others they record what they find. VoiceOver speaking any of this
   has not been tried.
 
+## What was added after 1.1.1
+
+- **A History row is read as one sentence** ("x squared minus 5 x plus 6 equals 0, x equals 2 comma x equals 3"); it was named "=" before. The star stays a control of its own.
+- **More 44 pt targets**: the angle and keyboard-mode chips, the clear button and the History star (drawn as before; the added space is taken off again).
+- **Small text and glyphs reach 4.5:1**, measured from pictures of the main screens on the iPhone and the iPad at the standard and the largest accessibility text size, light and dark.
+  Text the system draws (the current value of a picker, the History day header, the Done button) is the system's own colour and is not covered.
+- **Reduce Motion**: the caret stops blinking.
+- **Larger text**: answers, formulas, History, Settings and the licence grow; the keys are a fixed grid and the numbers on a graph's axes have a fixed size.
+
 ## How it is checked
 
 - `AppTests/SpokenMathTests.swift` and `GraphAccessibilityTests.swift`: the words in English and Japanese, the graph summary, the actions.
 - `AppUITests` (the `MantissaUITests` scheme, `xcodebuild test -scheme MantissaUITests …`): `AccessibilityAuditTests` runs Xcode's accessibility audit on
   seven screens and prints what it finds; `AccessibilityLabelTests` reads the accessibility tree for the formula, the answer, the graph and a
   matrix. Run them on a simulator; they use the debug launch argument `-MantissaInput`.
+- `AppUITests/ScreenTourTests.swift` saves a picture and the accessibility tree of each main screen (it does nothing unless `MANTISSA_TOUR_DIR` is set; the size and the
+  appearance can be set too, see the file), for the larger-text, dark-appearance, contrast and target-size checks.
 - What the audit still lists: contrast on the system's own Done and Clear history buttons and section headers, and "text clipped" and
   "Dynamic Type partially unsupported" on typeset formulas, which the screenshots at the accessibility text sizes do not bear out (the
   formulas do grow). They are listed so that a change that adds a real one stands out.
