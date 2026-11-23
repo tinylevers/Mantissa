@@ -191,9 +191,14 @@ private struct HistoryRow: View {
       } label: {
         Image(systemName: entry.isSaved ? "star.fill" : "star")
           .foregroundStyle(entry.isSaved ? Color.accentColor : Color.secondary)
+          // The star is drawn in a 32 pt square; its target is 6 pt wider on every side (44 pt), and the same 6 pt is taken off
+          // again so that nothing moves.
           .frame(width: 32, height: 32)
+          .padding(6)
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .padding(-6)
       .accessibilityLabel(entry.isSaved ? "Unsave" : "Save")
     }
     .contentShape(Rectangle())

@@ -146,6 +146,9 @@ struct CalculatorScreen: View {
         .padding(.vertical, 5)
         .background(Color.primary.opacity(0.1), in: Capsule())
         .foregroundStyle(Color.primary.opacity(0.75))
+        // The chip is 26 pt tall; the target is 44 pt, and the row is that tall already.
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
     .accessibilityLabel("Keyboard mode")
     .accessibilityValue(Text(model.keyboardMode.title))
@@ -166,6 +169,8 @@ struct CalculatorScreen: View {
             .padding(.vertical, 5)
             .background(Color.accentColor.opacity(0.14), in: Capsule())
             .foregroundStyle(Color.accentText)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Angle unit")
@@ -338,7 +343,12 @@ private struct InputView: View {
           Image(systemName: "xmark.circle.fill").scaledFont(size: 22)
             .symbolRenderingMode(.palette)
             .foregroundStyle(Color(.systemBackground), Color.accentText)
+            // The disc is drawn where it was; its target is 9 pt wider on every side (44 pt at the standard text size), and the
+            // same 9 pt is taken off again so that nothing moves, whatever the text size.
+            .padding(9)
+            .contentShape(Rectangle())
         }
+        .padding(-9)
         .accessibilityLabel("Clear")
       }
     }
