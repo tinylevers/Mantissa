@@ -33,6 +33,11 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSHumanReadableCopyright: Copyright © 2026 Kosuke Satake. GPL-3.0 License.
         ITSAppUsesNonExemptEncryption: false
+        # Lets another app open Mantissa (`dev.kosuke.mantissa://`). Mantissa only opens; it reads nothing from the address.
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.kosuke.mantissa
+            CFBundleURLSchemes:
+              - dev.kosuke.mantissa
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
