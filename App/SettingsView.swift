@@ -63,6 +63,8 @@ struct SettingsView: View {
         Section {
           LabeledContent("Version", value: Self.version)
           NavigationLink("License") { LicenseView() }
+          ExternalLinkRow(title: "Privacy Policy", destination: AppLinks.privacyPolicy)
+          ExternalLinkRow(title: "Support", destination: AppLinks.support)
         } header: {
           Text("About").foregroundStyle(Color.supporting)
         } footer: {
@@ -85,6 +87,23 @@ struct SettingsView: View {
     let short = info?["CFBundleShortVersionString"] as? String ?? "?"
     let build = info?["CFBundleVersion"] as? String ?? "?"
     return "\(short) (\(build))"
+  }
+}
+
+/// A row that opens a web page in the browser; the arrow says that it leaves the app.
+private struct ExternalLinkRow: View {
+  let title: LocalizedStringKey
+  let destination: URL
+
+  var body: some View {
+    Link(destination: destination) {
+      HStack {
+        Text(title)
+        Spacer()
+        Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.supporting)
+          .accessibilityHidden(true)
+      }
+    }
   }
 }
 
