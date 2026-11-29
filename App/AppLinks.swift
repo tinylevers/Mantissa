@@ -4,7 +4,7 @@ import Foundation
 /// the person taps it, in their browser.
 enum AppLinks {
   /// The source code, which the GNU General Public License asks to be offered with every copy.
-  static let source = URL(string: "https://github.com/kosuke-apps/Mantissa")!
+  static let source = URL(string: "https://github.com/tinylevers/Mantissa")!
   /// The licence text in full.
   static let licenseText = URL(string: "https://www.gnu.org/licenses/gpl-3.0.html")!
 }

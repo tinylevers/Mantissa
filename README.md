@@ -7,10 +7,10 @@
 <p align="center"><b>A scientific and graphing calculator that gives exact answers, solves equations and works fully offline.</b></p>
 
 <p align="center">
-  <a href="https://github.com/kosuke-apps/Mantissa/releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/tinylevers/Mantissa/releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="PRIVACY.md">Privacy</a> &nbsp;·&nbsp;
-  <a href="https://github.com/kosuke-apps">More apps</a>
+  <a href="https://github.com/tinylevers">More apps</a>
 </p>
 
 <p align="center">
@@ -62,7 +62,7 @@
 Mantissa is not in the App Store. Each release is an unsigned `.ipa`, on purpose: sign it with your own Apple ID through a
 sideloading tool such as AltStore or Sideloadly.
 
-1. Download `Mantissa-x.y.z-unsigned.ipa` and its `.sha256` from the [latest release](https://github.com/kosuke-apps/Mantissa/releases/latest).
+1. Download `Mantissa-x.y.z-unsigned.ipa` and its `.sha256` from the [latest release](https://github.com/tinylevers/Mantissa/releases/latest).
 2. Check the file: `shasum -a 256 -c Mantissa-x.y.z-unsigned.ipa.sha256`.
 3. Open the `.ipa` in the sideloading tool and install it on your iPhone or iPad.
 
@@ -138,7 +138,7 @@ or from below.
 
 ## Installing
 
-There is no App Store build and no signed build. Each [release](https://github.com/kosuke-apps/Mantissa/releases) has an
+There is no App Store build and no signed build. Each [release](https://github.com/tinylevers/Mantissa/releases) has an
 unsigned `Mantissa-<version>-unsigned.ipa` and its SHA-256 (`.sha256`). iOS only runs apps that are signed, so you sign it yourself with your
 own Apple ID, using a sideloading tool such as [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io). Their
 instructions apply; this project does not run or endorse either.
@@ -159,7 +159,7 @@ Needs a Mac with a recent Xcode (Swift 6; it was built with Xcode 27.2) and [Xco
 The app targets iOS 17 or later.
 
 ```bash
-git clone https://github.com/kosuke-apps/Mantissa.git && cd Mantissa
+git clone https://github.com/tinylevers/Mantissa.git && cd Mantissa
 cp Config/Local.xcconfig.example Config/Local.xcconfig   # put your Apple team ID in it
 xcodegen generate
 open Mantissa.xcodeproj                                  # run on a device or a simulator
@@ -235,7 +235,7 @@ swift test
 Mantissa is free software under the GNU General Public License, version 3 (GPL-3.0): Copyright (c) 2026 Kosuke Satake
 (see [LICENSE](LICENSE)). It has no third-party code or data: see [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Mantissa is the official name of this project and <https://github.com/kosuke-apps/Mantissa> its official source;
+Mantissa is the official name of this project and <https://github.com/tinylevers/Mantissa> its official source;
 forks use another name. The iPhone app on the App Store is offered under Apple's standard end user licence agreement.
 
 This project accepts issues, not code contributions.
