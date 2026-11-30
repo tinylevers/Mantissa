@@ -9,7 +9,7 @@ fraction), at least 12 correct digits otherwise, and a typed function name for e
 
 ## What the user types
 
-Data is not a new kind of value in this release (lists as values come with definitions, `docs/roadmap.md` 1.5). It is given in one of three
+Data is not a new kind of value in this release (lists as values come with definitions, `docs/roadmap.md` 1.6). It is given in one of three
 ways, all of which already exist in the editor:
 
 1. **As arguments:** `mean(2, 4, 4, 4, 5, 5, 7, 9)`, up to 100 numbers. The quick way for a handful of values.
@@ -165,4 +165,4 @@ How the design changed while it was built:
 ## Still to do in this line
 
 Random numbers (they need an answer that stays the same when a history entry is opened again), hypothesis tests and confidence intervals (z, t and χ², one and two samples), histograms and
-box plots (graph types), `scatter`, a typed list `{…}` and lists as values (`docs/roadmap.md` 1.5).
+box plots (graph types), `scatter`, a typed list `{…}` and lists as values (`docs/roadmap.md` 1.6).

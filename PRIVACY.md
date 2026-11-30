@@ -7,15 +7,22 @@ permission (no camera, photos, location, contacts or network).
 
 | What | Where | Why |
 |---|---|---|
-| The problems you have solved and their answers (the history, and the ones you saved) | A file in the app's own storage on your iPhone or iPad | So you can look at them again. |
-| Your choices in Settings: angle unit, number of digits, keyboard mode, language | The app's own defaults on your iPhone or iPad | So the app opens the way you left it. |
+| The problems you have solved and their answers (the history), with the star, the note and the list you gave them, and your lists | A file in the app's own storage on your iPhone or iPad | So you can look at them again and find them. |
+| Your choices in Settings: angle unit, number of digits, keyboard mode, language, and how the history is grouped | The app's own defaults on your iPhone or iPad | So the app opens the way you left it. |
 
 Nothing else is stored. Both are removed when you delete the app, and "Clear history" in the history screen removes the problems
-(saved ones stay until you unsave or delete them).
+(saved ones, and those in a list, stay until you unsave or delete them; a list stays until you delete it).
+
+## Backup files and sharing
+
+"Export…" in the history saves a copy of the history (the problems, their notes and your lists) as a file in the place you choose
+in the system's file panel, and "Import…" reads a file you choose there. Mantissa sends neither anywhere. "Share" gives the text of
+a problem, or of the problems shown, to the app you pick in the system's share sheet. A file you export is yours: it stays where you
+saved it, also after you delete the app, and you remove it yourself.
 
 ## Withdrawing permissions and asking for deletion
 
-Mantissa asks for no permissions (no camera, photos, location, contacts or network), so there is nothing to withdraw. The author holds no copy of anything you enter and runs no account, so there is nothing to ask the author to delete. Everything the app stores is removed when you delete the app.
+Mantissa asks for no permissions (no camera, photos, location, contacts or network), so there is nothing to withdraw. The author holds no copy of anything you enter and runs no account, so there is nothing to ask the author to delete. Everything the app stores is removed when you delete the app; the files you export are not part of it, and stay where you saved them until you remove them.
 
 ## What is sent
 

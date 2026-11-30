@@ -140,8 +140,10 @@ private struct HistoryScreen: View {
   /// Grouping, the lists, sharing, and the backup file.
   private var menu: some View {
     Menu {
-      Picker("Group by", selection: $groupingName) {
-        ForEach(HistoryGrouping.allCases) { Text($0.title).tag($0.rawValue) }
+      Section("Group by") {
+        Picker("Group by", selection: $groupingName) {
+          ForEach(HistoryGrouping.allCases) { Text($0.title).tag($0.rawValue) }
+        }
       }
       Button("Lists…", systemImage: "folder") { showsLists = true }
       ShareLink(item: shareText, subject: Text("Mantissa history")) {
@@ -149,9 +151,9 @@ private struct HistoryScreen: View {
       }
       .disabled(visible.isEmpty)
       Divider()
-      Button("Export…", systemImage: "square.and.arrow.down") { exportBackup() }
+      Button("Export…", systemImage: "arrow.up.doc") { exportBackup() }
         .disabled(store.entries.isEmpty)
-      Button("Import…", systemImage: "square.and.arrow.up.on.square") { showsImporter = true }
+      Button("Import…", systemImage: "arrow.down.doc") { showsImporter = true }
     } label: {
       Image(systemName: "ellipsis.circle")
         .frame(width: 44, height: 44)

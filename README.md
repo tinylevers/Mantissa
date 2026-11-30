@@ -27,7 +27,7 @@ Website: <https://tinylevers.pages.dev/mantissa/>
   <img src="docs/screenshots/ipad-02-matrix.png" width="29%" alt="On an iPad in portrait: the inverse of a 2 by 2 matrix, and the matrix page of keys beside the number pad">
 </p>
 
-> **Status: 1.1.** The calculator, graphs, equations, systems, inequalities, calculus and history work. It
+> **Status: 1.2.** The calculator, graphs, equations, systems, inequalities, calculus and history work. It
 > is not on the App Store: install it as described under [Installing](#installing). Expect rough edges and answers the
 > solver cannot give yet (it says so rather than guessing).
 
@@ -48,6 +48,9 @@ Website: <https://tinylevers.pages.dev/mantissa/>
 - **Modes for the keyboard.** In Settings the keyboard can be set to Standard (Basic, Functions, Trig, Calculus), Matrices (Basic, Functions, Trig, Matrix) or
   Statistics and probability (Basic, Functions, Statistics, Probability), as the modes of a calculator show the keys for what it is used for; a chip beside the
   angle unit always says the mode (STANDARD, MATRIX or STAT) and changes it. Every function can be typed in any mode, and answers do not depend on it.
+- **A history you can organise.** Each problem has a kind (arithmetic, algebra, calculus, matrices, statistics, …); search the problems,
+  answers and notes, filter by kind, saved or list, group by day or kind, give a problem a note and a list, share problems as text, and export
+  or import the history as a file. See [docs/history.md](docs/history.md).
 - **A maths keyboard.** Stacked fractions, roots and powers as you type; hold a key with a dot to slide to its alternatives.
 - **For everyone.** Formulas are given to VoiceOver as words (fractions, roots and matrices included, in English and Japanese), the graph
   is described and offered as an audio graph, and it can be moved and zoomed by actions; the controls are large enough to hit; larger
