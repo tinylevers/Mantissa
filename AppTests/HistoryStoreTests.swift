@@ -7,8 +7,11 @@ import XCTest
 final class HistoryStoreTests: XCTestCase {
   private func lines(_ text: String) -> [[MathNode]] { [text.map { .symbol(String($0)) }] }
 
+  /// A file in a folder of its own, so that what the store sets aside beside it is found and removed with it.
   private func temporaryFile() -> URL {
-    FileManager.default.temporaryDirectory.appendingPathComponent("history-\(UUID().uuidString).json")
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("history-\(UUID().uuidString)")
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder.appendingPathComponent("history.json")
   }
 
   func testNewestFirstAndTheSameProblemMovesToTheTop() {
@@ -54,7 +57,7 @@ final class HistoryStoreTests: XCTestCase {
 
   func testTheHistoryIsKeptBetweenLaunches() throws {
     let file = temporaryFile()
-    defer { try? FileManager.default.removeItem(at: file) }
+    defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
     let first = HistoryStore(fileURL: file)
     let fraction = MathNode.fraction(numerator: [.symbol("1")], denominator: [.symbol("2")])
     // The file stores whole seconds, so the date used here has none to lose.
@@ -71,7 +74,7 @@ final class HistoryStoreTests: XCTestCase {
 
   func testAFileThatCannotBeReadGivesAnEmptyHistory() throws {
     let file = temporaryFile()
-    defer { try? FileManager.default.removeItem(at: file) }
+    defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
     try Data("not json".utf8).write(to: file)
     XCTAssertTrue(HistoryStore(fileURL: file).entries.isEmpty)
   }
