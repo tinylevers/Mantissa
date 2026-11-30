@@ -29,4 +29,4 @@ reads the app's own defaults (to keep the settings above).
 
 ## Questions
 
-Open an issue in the repository.
+Questions about privacy: use the contact form at https://tinylevers.pages.dev/mantissa/support/.
