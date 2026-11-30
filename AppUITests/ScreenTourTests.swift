@@ -105,4 +105,59 @@ final class ScreenTourTests: XCTestCase {
     XCTAssertTrue(settings.navigationBars["GNU General Public License"].waitForExistence(timeout: 5))
     try record(settings, "20-license-text")
   }
+
+  /// The history with problems of several kinds in it: the filters, the search, a problem's Edit screen, the menu and the lists.
+  func testTheOrganisedHistory() throws {
+    // Each problem is recorded once its answer has stood for a moment, so each gets a launch of its own.
+    for problem in ["2+3", "x^2-5x+6=0", "sin(30°)", "int(x^2,x)", "mean(1,2,3,4)", "gcd(12,18)", "sin(x)"] {
+      let seed = launch(problem)
+      Thread.sleep(forTimeInterval: 2.5)
+      seed.terminate()
+    }
+    let app = launch()
+    app.buttons["History"].tap()
+    XCTAssertTrue(app.navigationBars["History"].waitForExistence(timeout: 5))
+    try record(app, "21-history")
+
+    app.buttons["Kind"].tap()
+    try record(app, "22-history-kinds")
+    let statistics = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Statistics'")).firstMatch
+    if statistics.waitForExistence(timeout: 3) { statistics.tap() }
+    try record(app, "23-history-by-kind")
+    app.buttons["Kind"].tap()
+    let all = app.buttons["All kinds"].firstMatch
+    if all.waitForExistence(timeout: 3) { all.tap() }
+
+    let search = app.textFields["Search the history"]
+    if search.waitForExistence(timeout: 3) {
+      search.tap()
+      search.typeText("x^2")
+    }
+    try record(app, "24-history-search")
+    if app.buttons["Clear the search"].exists { app.buttons["Clear the search"].tap() }
+    // The search key puts the keyboard away.
+    if app.keyboards.buttons["Search"].exists { app.keyboards.buttons["Search"].tap() }
+
+    // The Edit screen of the first problem, with a note and a new list.
+    // The first row that is a problem (the cell above it is the day's heading).
+    let firstRow = app.cells.containing(.button, identifier: "star").firstMatch
+    // A long press opens the menu of the row, which has "Edit" in it (a swipe shows the same action).
+    firstRow.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(forDuration: 1.2)
+    if app.buttons["Edit"].waitForExistence(timeout: 3) { app.buttons["Edit"].tap() }
+    XCTAssertTrue(app.navigationBars["Problem"].waitForExistence(timeout: 5))
+    let note = app.textFields["Note"]
+    if note.exists {
+      note.tap()
+      note.typeText("check the sample size")
+    }
+    try record(app, "25-history-edit")
+    app.navigationBars["Problem"].buttons["Done"].tap()
+    try record(app, "26-history-with-a-note")
+
+    app.buttons["More"].tap()
+    try record(app, "27-history-menu")
+    let lists = app.buttons["Lists…"]
+    if lists.waitForExistence(timeout: 3) { lists.tap() }
+    try record(app, "28-history-lists")
+  }
 }
