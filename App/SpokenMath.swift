@@ -164,8 +164,9 @@ enum SpokenMath {
 
 extension SpokenMath {
   /// A problem of the history as it is read out: what was typed, then what it came to ("2 plus 3 equals 5", "x squared minus 5 x
-  /// plus 6 equals 0, x equals 2, x equals 3", "square root of 2, approximately 1.41421356237", "sine of x, Graph").
-  static func text(of entry: HistoryEntry) -> String {
+  /// plus 6 equals 0, x equals 2 comma x equals 3", "square root of 2, approximately 1.41421356237", "sine of x, Graph"), then its
+  /// note and the name of its list when it has them.
+  static func text(of entry: HistoryEntry, listName: String? = nil) -> String {
     let problem = entry.lines.map { text(of: $0) }.joined(separator: ", ")
     let sentence: String
     if !entry.exact.isEmpty {
@@ -177,7 +178,10 @@ extension SpokenMath {
     } else {
       sentence = problem + ", " + word("Graph")
     }
+    var parts = [sentence]
+    if let note = entry.note { parts.append(String(format: word("note: %@"), note)) }
+    if let listName { parts.append(String(format: word("list: %@"), listName)) }
     // The solutions are joined with a typed space after the comma: one space is all that is read.
-    return sentence.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+    return parts.joined(separator: ". ").split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
   }
 }
