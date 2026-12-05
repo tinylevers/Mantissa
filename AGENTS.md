@@ -42,7 +42,9 @@ Workspace rules are in `~/Developer/AGENTS.md`; this file adds what is specific 
     `Mantissa.xcodeproj` by XcodeGen from `project.yml` (the project file is not committed; Swift 5 mode for the app,
     Swift 6 for the package). `App/AppModel.swift` holds the editor and the latest answer (computed off the main
     thread); `MathView.swift` draws a `MathNode` tree; `GraphView.swift` the graph (canvas, pan, pinch, tap a point);
-    `History.swift` and `HistoryView.swift` the saved problems; `Settings.swift` and `SettingsView.swift` the angle unit,
+    `History.swift`, `HistoryOrganisation.swift` and `HistoryView.swift` the history (its file, kinds, lists, search, backup and
+    screens; `docs/history.md`); `AppLinks.swift` every web address the app can show (opened only from About); `LicenseText.swift`
+    the bundled GPL text (`Resources/GPL-3.0.txt`); `Colors.swift` the text colours that keep 4.5:1; `Settings.swift` and `SettingsView.swift` the angle unit,
     digits and in-app language (kept in `UserDefaults`; `Localizer` looks up strings that are not views);
     `SolutionsDisplay.swift` an equation's answer typeset; `KeyboardLayout.swift` and `KeyboardView.swift` are the keys
     and pages; `CalculatorScreen.swift` the screen; `WindowMetrics.swift` the measured width of the window, which decides the
@@ -50,7 +52,8 @@ Workspace rules are in `~/Developer/AGENTS.md`; this file adds what is specific 
     1180 × 600 pt); `HardwareKeys.swift` what the keys of a hardware keyboard do (`docs/ipad-design.md`); `SpokenMath.swift`, `GraphAccessibility.swift` and
     `GraphGestures.swift` what VoiceOver is told and the graph's touch state (`docs/accessibility.md`); `ReportLabels.swift` the captions of a report
     (shown by `SolutionsDisplay`, which also draws the heading of a regression); the keyboard has seven pages (Basic, Functions, Trig, Calculus, Matrix, Statistics, Probability) of which `KeyboardMode` (a setting, `keyboardMode`; a launch argument `-keyboardMode statistics` overrides it) shows at most four: Standard, Matrices, Statistics and probability; `AppUITests/` the accessibility audit
-    and label tests (the `MantissaUITests` scheme); strings in
+    and label tests, and `ScreenTourTests`, which saves a picture and the accessibility tree of each main screen when
+    `TEST_RUNNER_MANTISSA_TOUR_DIR` is set (the `MantissaUITests` scheme); strings in
     `Resources/Localizable.xcstrings` (English, Japanese).
   - `Sources/MantissaCore/BigInt.swift`: arbitrary-precision integer (sign and magnitude, 32-bit limbs, Knuth D
     division). Own implementation so there is no dependency.
@@ -114,6 +117,7 @@ Workspace rules are in `~/Developer/AGENTS.md`; this file adds what is specific 
     Stirling's series, Γ, the regularised incomplete gamma and beta functions and their inverses) and `SpecialDouble.swift` (the same on machine numbers,
     for plotting and as the start of Newton's method). `MathFunction` has `erf`, `erfc`, `probit`, `gamma`, `gammainc`, `gammaincinv`, `betainc`,
     `betaincinv`; the finite exact forms are in `Expr+Functions.swift` and are written only where they lose no digits.
+  - `Sources/MantissaCore/ProblemKind.swift`: the kind of a problem (arithmetic, calculus, …) from how it parses, for the history.
   - `Sources/MantissaCore/Syntax.swift`, `Lexer.swift`, `Parser.swift`: text to syntax tree (grammar in the comment on
     `Parser`). `Builder.swift`: syntax to `Expr`, applying the angle unit; `Builder+Functions.swift`: the functions that
     are written with others (`mod`, `min`, `max`, `sign`, `re`, `im`, `conj`, `arg`, `acot`, `coth`, …). `Calculator.swift`: `evaluate(_:)` returns the
