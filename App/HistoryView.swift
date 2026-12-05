@@ -140,11 +140,11 @@ private struct HistoryScreen: View {
   /// Grouping, the lists, sharing, and the backup file.
   private var menu: some View {
     Menu {
-      Section("Group by") {
-        Picker("Group by", selection: $groupingName) {
-          ForEach(HistoryGrouping.allCases) { Text($0.title).tag($0.rawValue) }
-        }
+      // A submenu that says what it is and what is chosen: the two words alone did not say what they were for.
+      Picker("Group by", selection: $groupingName) {
+        ForEach(HistoryGrouping.allCases) { Text($0.title).tag($0.rawValue) }
       }
+      .pickerStyle(.menu)
       Button("Lists…", systemImage: "folder") { showsLists = true }
       ShareLink(item: shareText, subject: Text("Mantissa history")) {
         Label("Share these problems", systemImage: "square.and.arrow.up")

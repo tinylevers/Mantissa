@@ -189,7 +189,8 @@ struct CalculatorScreen: View {
             .accessibilityLabel("History")
             .popover(isPresented: presented(\.showsHistory, inCompactWindow: false), arrowEdge: .top) {
               HistoryView()
-                .frame(minWidth: 380, idealWidth: 420, minHeight: 480, idealHeight: 620)
+                // At the accessibility text sizes the history needs more height to show a row or two.
+                .frame(minWidth: 380, idealWidth: 420, minHeight: 480, idealHeight: usesLargeText ? 900 : 620)
                 .presentationCompactAdaptation(.sheet)
             }
           }
