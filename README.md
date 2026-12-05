@@ -6,6 +6,8 @@
 
 <p align="center"><b>A scientific and graphing calculator that gives exact answers, solves equations and works fully offline.</b></p>
 
+Website: <https://tinylevers.pages.dev/mantissa/>
+
 <p align="center">
   <a href="https://github.com/tinylevers/Mantissa/releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="#install">Install</a> &nbsp;·&nbsp;
