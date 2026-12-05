@@ -277,7 +277,8 @@ private struct HistoryFilterBar: View {
   private var searchField: some View {
     HStack(spacing: 8) {
       Image(systemName: "magnifyingglass").foregroundStyle(Color.supporting).accessibilityHidden(true)
-      TextField("Search", text: $filter.text)
+      // The system's placeholder is 1.7:1 on this grey: the supporting colour makes it legible.
+      TextField("Search", text: $filter.text, prompt: Text("Search").foregroundStyle(Color.supporting))
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .submitLabel(.search)
@@ -499,15 +500,15 @@ private struct HistoryRow: View {
             Text("≈").scaledFont(size: 17).foregroundStyle(Color.supporting)
             ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: decimal, size: 22) }
           }
-          .foregroundStyle(Color.accentColor)
+          .foregroundStyle(Color.accentText)
         } else if entry.exact.isEmpty {
-          Label("Graph", systemImage: "chart.xyaxis.line").font(.footnote).foregroundStyle(Color.accentColor)
+          Label("Graph", systemImage: "chart.xyaxis.line").font(.footnote).foregroundStyle(Color.accentText)
         } else {
           HStack(spacing: 6) {
             Text("=").scaledFont(size: 17).foregroundStyle(Color.supporting)
             ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: entry.exact, size: 22) }
           }
-          .foregroundStyle(Color.accentColor)
+          .foregroundStyle(Color.accentText)
         }
         if let note = entry.note {
           Text(verbatim: note).font(.footnote).foregroundStyle(Color.supporting).lineLimit(3)
