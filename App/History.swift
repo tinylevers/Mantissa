@@ -32,8 +32,8 @@ final class HistoryStore {
   private(set) var entries: [HistoryEntry] = []
   private(set) var lists: [HistoryList] = []
 
-  /// The words of a problem as search sees them, by entry, until something changes.
-  @ObservationIgnored private var searchTexts: [HistoryEntry.ID: String] = [:]
+  /// What search looks in, by entry, until something changes: one string for each field (see `searchFields(of:)`).
+  @ObservationIgnored private var searchTexts: [HistoryEntry.ID: [String]] = [:]
   /// The bytes of a version 1 file that was read, kept until the first write so that a copy of it can be made.
   @ObservationIgnored private var legacyData: Data?
 
@@ -185,21 +185,32 @@ final class HistoryStore {
       if let kind = filter.kind, entry.kind != kind { return false }
       if let listID = filter.listID, entry.listID != listID { return false }
       if terms.isEmpty { return true }
-      let haystack = searchText(of: entry)
-      return terms.allSatisfy { haystack.contains($0) }
+      let fields = searchFields(of: entry)
+      // Each word has to be found in a field; a word is never found across the end of one field and the start of the next.
+      return terms.allSatisfy { term in fields.contains { $0.contains(term) } }
     }
   }
 
-  /// What search looks in: the problem, its answers, its note and the name of its list.
-  private func searchText(of entry: HistoryEntry) -> String {
+  /// What search looks in, each field on its own and normalised: the problem line by line, in two forms, the answers, the
+  /// note and the name of the list.
+  ///
+  /// The problem is looked at as it is shown (`xx − 5 = 0`, what a person reads on the screen and searches for) and as the
+  /// parser reads it (`x*x−5=0`, with a sign between letters), so that both find it. The fields are not joined into one
+  /// text: the end of a problem and the start of its answer would make a word that is in neither.
+  private func searchFields(of entry: HistoryEntry) -> [String] {
     if let cached = searchTexts[entry.id] { return cached }
-    var parts = [entry.text, entry.exact.plainText]
+    var parts: [String] = []
+    for line in entry.lines {
+      parts.append(line.plainText)
+      parts.append(line.parserText)
+    }
+    parts.append(entry.exact.plainText)
     if let decimal = entry.decimal { parts.append(decimal.plainText) }
     if let note = entry.note { parts.append(note) }
     if let name = list(entry.listID)?.name { parts.append(name) }
-    let text = HistorySearch.normalized(parts.joined(separator: " "))
-    searchTexts[entry.id] = text
-    return text
+    let fields = parts.map(HistorySearch.normalized).filter { !$0.isEmpty }
+    searchTexts[entry.id] = fields
+    return fields
   }
 
   // MARK: Storage

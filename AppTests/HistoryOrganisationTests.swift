@@ -324,6 +324,54 @@ final class HistoryOrganisationTests: XCTestCase {
     XCTAssertEqual(HistorySearch.terms(of: "   "), [])
   }
 
+  /// A regression test of 1.2.0: the history kept `x*x−5=0` for what is shown as `xx − 5 = 0`, and searched only that.
+  func testSearchFindsLettersInARowAsTheyAreShownAndAsTheParserWritesThem() {
+    let store = HistoryStore(fileURL: nil)
+    record(store, "xx-5=0", exact: "x=-2, x=2", at: 100)
+    record(store, "2+3", exact: "5", at: 200)
+    let problem = key("xx-5=0")
+    XCTAssertTrue(problem.contains("*"), "the parser's text has a sign between the letters: \(problem)")
+    func found(_ text: String) -> [String] { store.entries(matching: HistoryFilter(text: text)).map(\.text) }
+    XCTAssertEqual(found("xx"), [problem], "what is on the screen")
+    XCTAssertEqual(found("XX-5"), [problem], "with the sign, without case")
+    XCTAssertEqual(found("x*x"), [problem], "what the parser reads")
+    XCTAssertEqual(found("xx - 5 = 0"), [problem], "all of it, with spaces")
+    XCTAssertEqual(found("x x"), [problem], "two words")
+    XCTAssertEqual(found("xxx"), [])
+  }
+
+  /// A regression test of 1.2.0: the problem, the answer, the note and the list were joined and the spaces taken out, so a
+  /// word could be found across the end of one and the start of the next (`int(x^2,x)` and `x^3/3+C` made `…,xx^3…`).
+  func testSearchDoesNotFindAWordAcrossTwoFields() throws {
+    let store = sampleStore()
+    XCTAssertEqual(texts(store, HistoryFilter(text: "xx")), [], "the end of the integral and the start of its answer")
+    XCTAssertEqual(texts(store, HistoryFilter(text: ",xx")), [])
+    XCTAssertEqual(texts(store, HistoryFilter(text: "x^2,x")), ["int(x^2,x)"], "inside one field it is found")
+    XCTAssertEqual(texts(store, HistoryFilter(text: "x^3/3")), ["int(x^2,x)"])
+
+    // The problem and its answer (`2+3` and `5`), the answer and the note, the note and the list.
+    let id = try entry(store, "2+3").id
+    store.setNote("7", of: id)
+    let list = try XCTUnwrap(store.createList(named: "Exam 1"))
+    store.assign(id, to: list.id)
+    XCTAssertEqual(texts(store, HistoryFilter(text: "35")), [], "problem and answer")
+    XCTAssertEqual(texts(store, HistoryFilter(text: "57")), [], "answer and note")
+    XCTAssertEqual(texts(store, HistoryFilter(text: "7exam")), [], "note and list")
+    // Each of them is found on its own, and words may be in different fields: all must be found, not in the same one.
+    for word in ["2+3", "5", "7", "exam"] {
+      XCTAssertEqual(texts(store, HistoryFilter(text: word)).contains("2+3"), true, word)
+    }
+    XCTAssertEqual(texts(store, HistoryFilter(text: "2+3 exam 7")), ["2+3"])
+    XCTAssertEqual(texts(store, HistoryFilter(text: "2+3 gcd")), [])
+
+    // The lines of a system of equations are fields of their own too (`x+y=3` and `x−y=1` do not make `3x`).
+    store.record(
+      lines: [nodes("x+y=3"), nodes("x-y=1")], exact: nodes("x=2, y=1"), decimal: nil,
+      date: Date(timeIntervalSince1970: 900))
+    XCTAssertEqual(store.entries(matching: HistoryFilter(text: "3x")).count, 0)
+    XCTAssertEqual(store.entries(matching: HistoryFilter(text: "x-y=1")).count, 1)
+  }
+
   func testKindSavedAndListNarrowTheHistoryAndCombine() throws {
     let store = sampleStore()
     XCTAssertEqual(texts(store, HistoryFilter(kind: .calculus)), ["int(x^2,x)"])

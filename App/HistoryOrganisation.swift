@@ -74,7 +74,7 @@ struct HistoryList: Codable, Identifiable, Equatable {
 
 /// What the history is narrowed to. Everything that is set must hold (a problem passes only if it passes all of them).
 struct HistoryFilter: Equatable {
-  /// Words that must all be found, in the problem, its answers, its note or the name of its list.
+  /// Words that must all be found, each in the problem, in an answer, in the note or in the name of the list (not across two of them).
   var text = ""
   var kind: HistoryKind?
   var savedOnly = false
