@@ -153,6 +153,11 @@ Order is chosen so that the app is usable early and the heavy symbolic work come
    geometry, 3D, linear algebra). Statistics and probability (1.1) is built on the branch `feat/statistics`: descriptive statistics, regressions, the
    exact distributions, the normal, t, χ² and F distributions, the Statistics and Probability keyboard pages in a mode of their own (`docs/statistics.md`).
 
+Candidate for the next version (not done): the caret in `App/MathView.swift` (`Caret`) blinks with a `repeatForever` animation, and the
+app idles at about 3 % CPU in the foreground in the simulator (the same as 1.1.1; 0 % with Reduce Motion and in the background; not
+measured on a device). Draw the blink at a lower cost (for example a timer that flips the opacity twice a second, or no animation
+while the editor is idle) and measure again, on a device if one is at hand.
+
 ## Commands
 
 - Build: `swift build`; test: `swift test`. A wider random search of the expression engine:

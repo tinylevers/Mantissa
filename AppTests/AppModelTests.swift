@@ -809,12 +809,14 @@ final class AppModelTests: XCTestCase {
   /// Presses a key of a hardware keyboard the way the screen's handler does; returns whether the calculator took it.
   @discardableResult
   private func hardware(
-    _ model: AppModel, _ characters: String, key: KeyEquivalent? = nil, modifiers: EventModifiers = []
+    _ model: AppModel, _ characters: String, key: KeyEquivalent? = nil, modifiers: EventModifiers = [],
+    textInputIsActive: Bool = false
   ) -> Bool {
     let key = key ?? KeyEquivalent(characters.first ?? " ")
     guard
       let actions = HardwareKeys.actions(
-        key: key, characters: characters, modifiers: modifiers, inMatrix: model.editor.isInMatrix)
+        key: key, characters: characters, modifiers: modifiers, inMatrix: model.editor.isInMatrix,
+        textInputIsActive: textInputIsActive)
     else { return false }
     model.press(actions)
     return true
@@ -904,6 +906,30 @@ final class AppModelTests: XCTestCase {
     model.clearAll()
     hardwareType(model, "5-3*2")
     XCTAssertEqual(model.editor.text, "5−3×2")
+  }
+
+  /// A regression test of 1.2.0: typing into the history's search, a note or the name of a list went into the formula too.
+  /// The key presses themselves cannot be sent from a UI test (XCTest on iOS has no way to type a key of a hardware
+  /// keyboard), so what is tested here is the decision, for every kind of key; that a text field really has the keyboard
+  /// when it is typed in is checked by hand (see the verification record of 1.2.0).
+  func testWhileATextFieldHasTheKeyboardNothingIsTypedIntoTheFormula() {
+    let model = makeModel()
+    hardwareType(model, "2+")
+    XCTAssertEqual(model.editor.text, "2+")
+    let keys: [(String, KeyEquivalent?, EventModifiers)] = [
+      ("x", nil, []), ("5", nil, []), ("-", nil, []), ("*", nil, []), ("π", nil, .option), ("θ", nil, []),
+      ("\r", .return, []), ("", .delete, []), ("", .leftArrow, []), ("", .rightArrow, []), ("\t", .tab, []),
+    ]
+    for (characters, key, modifiers) in keys {
+      XCTAssertFalse(
+        hardware(model, characters, key: key, modifiers: modifiers, textInputIsActive: true),
+        "\(key.map { "\($0)" } ?? characters) is the text field's")
+    }
+    XCTAssertEqual(model.editor.text, "2+", "the formula did not change under the text field")
+    // And as soon as the field has let go, the same keys are the calculator's again.
+    XCTAssertTrue(hardware(model, "x", textInputIsActive: false))
+    XCTAssertTrue(hardware(model, "", key: .delete, textInputIsActive: false))
+    XCTAssertEqual(model.editor.text, "2+")
   }
 
   func testEveryPrintableAsciiCharacterIsEitherTypedOrDeliberatelyLeftOut() {

@@ -9,9 +9,13 @@ import SwiftUI
 /// structure that swallows what follows would make `1/2+3` mean `1/(2+3)`.
 enum HardwareKeys {
   /// What a key press puts in, or `nil` for a press that is not for the calculator (a shortcut, a key it has no use for).
+  ///
+  /// While a text field has the keyboard (the history's search, a note, the name of a list) nothing is for the calculator:
+  /// what is typed there is that field's, and the formula must not change under it.
   static func actions(
-    key: KeyEquivalent, characters: String, modifiers: EventModifiers, inMatrix: Bool
+    key: KeyEquivalent, characters: String, modifiers: EventModifiers, inMatrix: Bool, textInputIsActive: Bool = false
   ) -> [KeyAction]? {
+    guard !textInputIsActive else { return nil }
     // Command and Control are for the shortcuts of the menus; Option is left alone because it makes the characters it
     // makes only when one means them (Option-P is π on a US keyboard).
     guard modifiers.isDisjoint(with: [.command, .control]) else { return nil }
@@ -60,6 +64,8 @@ enum HardwareKeys {
 struct HardwareKeyboardInput: ViewModifier {
   @Environment(AppModel.self) private var model
   @FocusState private var hasFocus: Bool
+  /// Whether a text field, in a sheet, a popover or an alert over the calculator, has the keyboard.
+  @State private var textInputIsActive = false
 
   func body(content: Content) -> some View {
     content
@@ -69,12 +75,28 @@ struct HardwareKeyboardInput: ViewModifier {
       .onKeyPress(phases: [.down, .repeat]) { press in
         guard
           let actions = HardwareKeys.actions(
-            key: press.key, characters: press.characters, modifiers: press.modifiers, inMatrix: model.editor.isInMatrix)
+            key: press.key, characters: press.characters, modifiers: press.modifiers, inMatrix: model.editor.isInMatrix,
+            textInputIsActive: textInputIsActive)
         else { return .ignored }
         model.press(actions)
         return .handled
       }
       .task { hasFocus = true }
+      // A text field of the app (a field is a `UITextField`, a field of several lines a `UITextView`) says when it has the
+      // keyboard, in a sheet, a popover or an alert over the calculator. While it has, the keys are its own: they are not
+      // handled here, so they go on to the field. The calculator keeps its focus, because taking it away ends the editing.
+      .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { _ in
+        textInputIsActive = true
+      }
+      .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidBeginEditingNotification)) { _ in
+        textInputIsActive = true
+      }
+      .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidEndEditingNotification)) { _ in
+        textInputIsActive = false
+      }
+      .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidEndEditingNotification)) { _ in
+        textInputIsActive = false
+      }
       // A sheet or a popover takes the focus; when it goes the typing has to come back.
       .onChange(of: model.showsHistory) { if !$1 { hasFocus = true } }
       .onChange(of: model.showsSettings) { if !$1 { hasFocus = true } }
