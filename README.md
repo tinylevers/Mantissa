@@ -9,7 +9,8 @@
 Website: <https://tinylevers.pages.dev/mantissa/>
 
 <p align="center">
-  <a href="https://github.com/tinylevers/Mantissa/releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
+  <a href="https://apps.apple.com/app/mantissa-graphing-calculator/id6843562997"><b>App Store</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/tinylevers/Mantissa/releases/latest">Download</a> &nbsp;·&nbsp;
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="PRIVACY.md">Privacy</a> &nbsp;·&nbsp;
   <a href="https://github.com/tinylevers">More apps</a>
@@ -28,7 +29,7 @@ Website: <https://tinylevers.pages.dev/mantissa/>
 </p>
 
 > **Status: 1.2.** The calculator, graphs, equations, systems, inequalities, calculus and history work. It
-> is not on the App Store: install it as described under [Installing](#installing). Expect rough edges and answers the
+> is on the [App Store](https://apps.apple.com/app/mantissa-graphing-calculator/id6843562997), and each release is also on GitHub (see [Install](#install)). Expect rough edges and answers the
 > solver cannot give yet (it says so rather than guessing).
 
 ## What it does
@@ -64,8 +65,8 @@ Website: <https://tinylevers.pages.dev/mantissa/>
 
 ## Install
 
-Mantissa is not in the App Store. Each release is an unsigned `.ipa`, on purpose: sign it with your own Apple ID through a
-sideloading tool such as AltStore or Sideloadly.
+Mantissa is on the [App Store](https://apps.apple.com/app/mantissa-graphing-calculator/id6843562997) for iPhone and iPad. Each release on GitHub also has an unsigned `.ipa`, on purpose:
+sign it with your own Apple ID through a sideloading tool such as AltStore or Sideloadly.
 
 1. Download `Mantissa-x.y.z-unsigned.ipa` and its `.sha256` from the [latest release](https://github.com/tinylevers/Mantissa/releases/latest).
 2. Check the file: `shasum -a 256 -c Mantissa-x.y.z-unsigned.ipa.sha256`.
@@ -143,7 +144,7 @@ or from below.
 
 ## Installing
 
-There is no App Store build and no signed build. Each [release](https://github.com/tinylevers/Mantissa/releases) has an
+The App Store version is at <https://apps.apple.com/app/mantissa-graphing-calculator/id6843562997>. Besides it, each [release](https://github.com/tinylevers/Mantissa/releases) has an
 unsigned `Mantissa-<version>-unsigned.ipa` and its SHA-256 (`.sha256`). iOS only runs apps that are signed, so you sign it yourself with your
 own Apple ID, using a sideloading tool such as [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io). Their
 instructions apply; this project does not run or endorse either.
