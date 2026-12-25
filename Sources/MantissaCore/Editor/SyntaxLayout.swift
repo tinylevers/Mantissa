@@ -5,8 +5,30 @@ extension MathEditor {
   /// The lines of the formula that `text` writes (one per equation of a system), or `nil` when it is not a complete formula.
   /// The text is what the parser reads: `2x^2 + sqrt(3)`, `x^2 + y^2 = 25`, `sin(π/6)`, one equation per line.
   public static func lines(fromText text: String) -> [[MathNode]]? {
-    guard let statement = try? Parser.parse(text) else { return nil }
+    guard let statement = try? Parser.parse(withPowersOfTen(text)) else { return nil }
     return SyntaxLayout.lines(for: statement)
+  }
+
+  /// Other programs write a power of ten as `3.2e5` or `1.5e-3`, which the parser would read as 3.2·e·5: an e with a number
+  /// written right up against it on both sides is turned into the `E` of the parser. `2e^x`, `2e - 3` and `2e` are left.
+  private static func withPowersOfTen(_ text: String) -> String {
+    var characters = Array(text)
+    func isDigit(_ index: Int) -> Bool { characters.indices.contains(index) && ("0"..."9").contains(characters[index]) }
+    for index in characters.indices where characters[index] == "e" {
+      // Before the e: a number, not the tail of a name such as `x1`.
+      var start = index
+      while start > 0, isDigit(start - 1) || characters[start - 1] == "." { start -= 1 }
+      guard start < index, (start..<index).contains(where: isDigit), start == 0 || !characters[start - 1].isLetter
+      else { continue }
+      // After it: digits, with a sign or without, and nothing that goes on from them.
+      var end = index + 1
+      if characters.indices.contains(end), characters[end] == "+" || characters[end] == "-" { end += 1 }
+      guard isDigit(end) else { continue }
+      while isDigit(end) { end += 1 }
+      if characters.indices.contains(end), characters[end].isLetter || ".^".contains(characters[end]) { continue }
+      characters[index] = "E"
+    }
+    return String(characters)
   }
 
   /// Puts nodes at the cursor and leaves the cursor after them.
