@@ -1,6 +1,27 @@
+import Foundation
 import Testing
 
 @testable import MantissaCore
+
+private final class Box<Value>: @unchecked Sendable {
+  var value: Value?
+}
+
+/// Runs `body` on a thread with 8 MB of stack and waits for it. Under AddressSanitizer a level of the parser takes about
+/// ten times the stack it takes in a release build, so a formula near the limit does not fit on the 512 KB of a test's
+/// thread. What the app has is measured in a release build (see design.md), not by these tests.
+func onLargeStack<Value: Sendable>(_ body: @escaping @Sendable () -> Value) -> Value {
+  let box = Box<Value>()
+  let done = DispatchSemaphore(value: 0)
+  let thread = Thread {
+    box.value = body()
+    done.signal()
+  }
+  thread.stackSize = 8 << 20
+  thread.start()
+  done.wait()
+  return box.value!
+}
 
 /// Formulas nested or chained far beyond anything written by hand: refused, where they used to run the stack out.
 @Suite("Limits on nesting and length")
@@ -10,11 +31,13 @@ struct LimitTests {
   }
 
   private func reason(_ text: String) -> ParseError.Reason? {
-    do {
-      _ = try Parser.parse(text)
-      return nil
-    } catch {
-      return (error as ParseError).reason
+    onLargeStack {
+      do {
+        _ = try Parser.parse(text)
+        return nil
+      } catch {
+        return (error as? ParseError)?.reason
+      }
     }
   }
 

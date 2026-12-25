@@ -559,7 +559,8 @@ struct MathEditorPropertyTests {
 
       if step % 25 == 0 {
         // The text can be written and read, or rejected without a crash.
-        _ = try? Parser.parse(editor.text)
+        let text = editor.text
+        onLargeStack { _ = try? Parser.parse(text) }
         let right = editor.positionsGoingRight()
         let left = editor.positionsGoingLeft()
         #expect(right == left.reversed(), "walking right and left disagree at step \(step)")
