@@ -31,26 +31,32 @@ extension MathEditor {
     return String(characters)
   }
 
-  /// Puts nodes at the cursor and leaves the cursor after them.
-  public mutating func insert(nodes: [MathNode]) {
-    guard !nodes.isEmpty else { return }
-    edit { sequence, offset in
-      sequence.insert(contentsOf: nodes, at: offset)
-      offset += nodes.count
+  /// Puts nodes at the cursor and leaves the cursor after them. Returns false, and changes nothing, when they would nest
+  /// structures too deeply there.
+  @discardableResult
+  public mutating func insert(nodes: [MathNode]) -> Bool {
+    guard !nodes.isEmpty else { return true }
+    return keepingDepth { editor in
+      editor.edit { sequence, offset in
+        sequence.insert(contentsOf: nodes, at: offset)
+        offset += nodes.count
+      }
     }
   }
 
   /// Pastes the formula `text` writes at the cursor. A system pastes its first equation there and the others on new lines
-  /// after it. Returns false, and changes nothing, when the text is not a complete formula.
+  /// after it. Returns false, and changes nothing, when the text is not a complete formula or is too deeply nested.
   @discardableResult
   public mutating func paste(_ text: String) -> Bool {
     guard let pasted = Self.lines(fromText: text), let first = pasted.first else { return false }
-    insert(nodes: first)
-    for line in pasted.dropFirst() {
+    let before = self
+    var fits = insert(nodes: first)
+    for line in pasted.dropFirst() where fits {
       newLine()
-      insert(nodes: line)
+      fits = insert(nodes: line)
     }
-    return true
+    if !fits { self = before }
+    return fits
   }
 }
 

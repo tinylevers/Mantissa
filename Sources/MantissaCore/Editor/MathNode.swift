@@ -148,3 +148,10 @@ extension MathNode {
     return nil
   }
 }
+
+extension Array where Element == MathNode {
+  /// How many structures sit inside one another at the deepest place.
+  var nestingDepth: Int {
+    map { node in (0..<node.slotCount).map { node.slot($0).nestingDepth + 1 }.max() ?? 0 }.max() ?? 0
+  }
+}

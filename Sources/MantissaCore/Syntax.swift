@@ -292,6 +292,8 @@ public struct ParseError: Error, Equatable, Sendable {
     case missingClosingParenthesis
     case missingClosingBar
     case wrongArgumentCount(function: String, expected: String)
+    /// Nested or chained further than the app can work through (see `Parser.maximumNesting`).
+    case tooDeep
   }
 
   public var reason: Reason

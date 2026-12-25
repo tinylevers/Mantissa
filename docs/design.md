@@ -161,6 +161,11 @@ forms. It also showed that the evaluator itself needed 120 digits to be a fair j
   x times sin, `asin(` is arcsin); it is how typing on a hardware keyboard reaches `cos(0)`. The calculus names are left out, since
   their keys make structures. An empty slot gives empty parentheses, which the parser rejects, so an unfinished
   formula is reported as unfinished instead of guessed.
+- **Nesting and length are limited**, because reading, working out and drawing a formula recurse along them and a
+  background thread has 512 KB of stack: the editor nests at most 20 structures, and the parser follows 48 levels of
+  brackets, functions, signs and exponents and 1 000 operators in one chain. The arguments of a function are not
+  chained. Beyond that a key or a paste does nothing, where it used to end the app (some hundred levels, or a sum of
+  about 1 500 terms in a Release build).
 - **Checked by reading back.** Typeset text of random expressions (40 000 across seeds) parses back to the same
   expression. That found a defect in the shared-radical rule (`√(−7)` lost its sign); it is fixed in both the text
   rendering and the typesetter.

@@ -59,6 +59,25 @@ public struct MathEditor: Equatable, Sendable {
     return (0...sequence.count).contains(cursor.offset)
   }
 
+  // MARK: Depth
+
+  /// How many structures may sit inside one another. Reading and drawing a formula recurse through them, and far enough
+  /// down the app runs out of stack. No formula written by hand comes near this, and the parser accepts what it gives
+  /// (`Parser.maximumNesting`: a box is written with two levels of brackets at most).
+  public static let maximumDepth = 20
+
+  /// Runs an edit that can put a structure inside others, and takes it back when that would nest them too deeply.
+  @discardableResult
+  mutating func keepingDepth(_ body: (inout MathEditor) -> Void) -> Bool {
+    let before = self
+    body(&self)
+    guard lines.allSatisfy({ $0.nestingDepth <= Self.maximumDepth }) else {
+      self = before
+      return false
+    }
+    return true
+  }
+
   // MARK: Reading and editing the sequence at the cursor
 
   static func sequence(in root: [MathNode], path: ArraySlice<MathCursor.Step>) -> [MathNode] {
@@ -130,11 +149,13 @@ public struct MathEditor: Equatable, Sendable {
     // The spellings are longest first, so `asin` is read as that and not as `sin` after an `a`.
     guard let name = FunctionName.spellings.first(where: { !$0.function.isCalculus && letters.hasSuffix($0.text) })
     else { return insertGroup() }
+    let before = self
     edit { sequence, offset in
       sequence.removeSubrange((offset - name.text.count)..<offset)
       offset -= name.text.count
     }
-    insertFunction(name.text)
+    // Where the function cannot go, its letters stay.
+    if !insertStructure(.function(name: name.text, argument: [])) { self = before }
   }
 
   /// Puts one symbol at the cursor exactly as it is. For `(` and `)` that means a single bracket, not a pair with the cursor
@@ -148,13 +169,17 @@ public struct MathEditor: Equatable, Sendable {
     }
   }
 
-  /// Inserts a structure at the cursor and moves into slot `slot` of it.
-  mutating func insertStructure(_ node: MathNode, enteringSlot slot: Int = 0) {
-    let index = edit { sequence, offset -> Int in
-      sequence.insert(node, at: offset)
-      return offset
+  /// Inserts a structure at the cursor and moves into slot `slot` of it. Returns false, and changes nothing, when it would
+  /// nest too deeply there.
+  @discardableResult
+  mutating func insertStructure(_ node: MathNode, enteringSlot slot: Int = 0) -> Bool {
+    keepingDepth { editor in
+      let index = editor.edit { sequence, offset -> Int in
+        sequence.insert(node, at: offset)
+        return offset
+      }
+      editor.enter(index: index, slot: slot)
     }
-    enter(index: index, slot: slot)
   }
 
   public mutating func insertGroup() { insertStructure(.group([])) }
@@ -183,14 +208,16 @@ public struct MathEditor: Equatable, Sendable {
   /// exponent or factorial it carries) becomes the numerator and the cursor moves to the denominator; with nothing
   /// before it the cursor starts in an empty numerator.
   public mutating func insertFraction() {
-    let (index, hasNumerator) = edit { sequence, offset -> (Int, Bool) in
-      let start = Self.operandStart(in: sequence, before: offset)
-      let numerator = Array(sequence[start..<offset])
-      sequence.replaceSubrange(start..<offset, with: [.fraction(numerator: numerator, denominator: [])])
-      offset = start
-      return (start, !numerator.isEmpty)
+    keepingDepth { editor in
+      let (index, hasNumerator) = editor.edit { sequence, offset -> (Int, Bool) in
+        let start = Self.operandStart(in: sequence, before: offset)
+        let numerator = Array(sequence[start..<offset])
+        sequence.replaceSubrange(start..<offset, with: [.fraction(numerator: numerator, denominator: [])])
+        offset = start
+        return (start, !numerator.isEmpty)
+      }
+      editor.enter(index: index, slot: hasNumerator ? 1 : 0)
     }
-    enter(index: index, slot: hasNumerator ? 1 : 0)
   }
 
   /// The index where the operand just before `offset` starts, or `offset` itself when there is none.

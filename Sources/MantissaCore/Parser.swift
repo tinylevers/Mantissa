@@ -20,6 +20,14 @@ struct Parser {
   private let endOffset: Int
   private var index = 0
   private var barDepth = 0
+  private var nesting = 0
+
+  /// How deeply brackets, functions, roots, signs and exponents may sit inside one another, and how many operators one chain
+  /// of sums, products or factorials may have. Reading and working out a formula recurse along both, and far enough beyond
+  /// them the stack of a background thread runs out and the app is gone. No formula written by hand comes near either; a
+  /// long list of data goes to a statistics function, whose arguments are not chained.
+  static let maximumNesting = 48
+  static let maximumChain = 1000
 
   static func parse(_ text: String) throws(ParseError) -> Statement {
     let tokens = try Lexer.tokenize(text)
@@ -39,6 +47,16 @@ struct Parser {
   private var currentOffset: Int { current?.offset ?? endOffset }
 
   private mutating func advance() { index += 1 }
+
+  /// One level further down the recursion; the caller takes it off again with `defer`.
+  private mutating func descend() throws(ParseError) {
+    nesting += 1
+    try limit(nesting, to: Self.maximumNesting)
+  }
+
+  private func limit(_ count: Int, to maximum: Int) throws(ParseError) {
+    if count > maximum { throw ParseError(reason: .tooDeep, offset: currentOffset) }
+  }
 
   private mutating func consume(_ token: Token) -> Bool {
     if current?.token == token {
@@ -79,7 +97,10 @@ struct Parser {
 
   private mutating func parseExpression() throws(ParseError) -> Syntax {
     var left = try parseTerm()
+    var operators = 0
     while true {
+      try limit(operators, to: Self.maximumChain)
+      operators += 1
       if consume(.plus) {
         left = .binary(.add, left, try parseTerm())
       } else if consume(.minus) {
@@ -92,7 +113,10 @@ struct Parser {
 
   private mutating func parseTerm() throws(ParseError) -> Syntax {
     var left = try parseUnary()
+    var operators = 0
     while true {
+      try limit(operators, to: Self.maximumChain)
+      operators += 1
       if consume(.star) {
         left = .binary(.multiply, left, try parseUnary())
       } else if consume(.slash) {
@@ -116,9 +140,12 @@ struct Parser {
   }
 
   private mutating func parseUnary() throws(ParseError) -> Syntax {
-    if consume(.minus) { return .negate(try parseUnary()) }
-    if consume(.plus) { return try parseUnary() }
-    return try parsePower()
+    let negative = consume(.minus)
+    guard negative || consume(.plus) else { return try parsePower() }
+    try descend()
+    defer { nesting -= 1 }
+    let operand = try parseUnary()
+    return negative ? .negate(operand) : operand
   }
 
   private mutating func parsePower() throws(ParseError) -> Syntax {
@@ -128,6 +155,8 @@ struct Parser {
   }
 
   private mutating func parseExponent() throws(ParseError) -> Syntax {
+    try descend()
+    defer { nesting -= 1 }
     if consume(.minus) { return .negate(try parseExponent()) }
     if consume(.plus) { return try parseExponent() }
     return try parsePower()
@@ -135,7 +164,10 @@ struct Parser {
 
   private mutating func parsePostfix() throws(ParseError) -> Syntax {
     var value = try parsePrimary()
+    var operators = 0
     while true {
+      try limit(operators, to: Self.maximumChain)
+      operators += 1
       if consume(.bang) {
         value = .postfix(.factorial, value)
       } else if consume(.percent) {
@@ -152,6 +184,8 @@ struct Parser {
 
   private mutating func parsePrimary() throws(ParseError) -> Syntax {
     guard let positioned = current else { throw unexpected() }
+    try descend()
+    defer { nesting -= 1 }
     switch positioned.token {
     case .number(let value):
       advance()
@@ -224,8 +258,10 @@ struct Parser {
   }
 
   private mutating func parseRadicalOperand() throws(ParseError) -> Syntax {
-    if consume(.minus) { return .negate(try parseRadicalOperand()) }
-    return try parsePostfix()
+    guard consume(.minus) else { return try parsePostfix() }
+    try descend()
+    defer { nesting -= 1 }
+    return .negate(try parseRadicalOperand())
   }
 
   private mutating func parseCall(_ function: FunctionName, at offset: Int) throws(ParseError) -> Syntax {
