@@ -300,21 +300,25 @@ private struct InputView: View {
     HStack(alignment: .top) {
       VStack(alignment: .leading, spacing: 10) {
         ForEach(Array(editor.lines.enumerated()), id: \.offset) { index, line in
-          // Short formulas sit at the left; a long one scrolls sideways and stays scrolled to its end.
+          // Short formulas sit at the left; a long one scrolls sideways, starts scrolled to its end and follows the cursor.
           ViewThatFits(in: .horizontal) {
             MathLine(
               nodes: line, size: size, cursor: cursorState(in: editor, line: index), address: LineAddress(line: index)
             )
             .frame(minHeight: size * 1.4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            ScrollView(.horizontal, showsIndicators: false) {
-              MathLine(
-                nodes: line, size: size, cursor: cursorState(in: editor, line: index),
-                address: LineAddress(line: index)
-              )
-              .frame(minHeight: size * 1.4)
+            ScrollViewReader { proxy in
+              ScrollView(.horizontal, showsIndicators: false) {
+                MathLine(
+                  nodes: line, size: size, cursor: cursorState(in: editor, line: index),
+                  address: LineAddress(line: index)
+                )
+                .frame(minHeight: size * 1.4)
+              }
+              .defaultScrollAnchor(.trailing)
+              // The cursor can be moved (with the arrows or a tap) out of what is showing: the line follows it.
+              .onChange(of: editor.cursor) { proxy.scrollTo(caretAnchorID) }
             }
-            .defaultScrollAnchor(.trailing)
           }
           .overlay(alignment: .leading) {
             if editor.isEmpty && index == 0 {

@@ -3,6 +3,8 @@ import SwiftUI
 /// What is drawn on a key.
 enum Glyph: Hashable {
   case text(String)
+  /// The letter of a variable, drawn as it is in a formula.
+  case variable(String)
   case fraction
   case root
   case power
@@ -172,7 +174,8 @@ enum KeyboardLayout {
   private static func symbol(
     _ text: String, tone: KeySpec.Tone = .plain, alternates: [KeySpec.Alternate] = []
   ) -> KeySpec {
-    KeySpec(text, [.symbol(text)], alternates: alternates, tone: tone)
+    KeySpec(
+      text, text.isMathVariable ? .variable(text) : .text(text), [.symbol(text)], alternates: alternates, tone: tone)
   }
 
   private static func digit(_ text: String) -> KeySpec { symbol(text, tone: .number) }

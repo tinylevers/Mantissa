@@ -35,8 +35,9 @@ simple as it is.
 └──────────────────────────────────┘
 ```
 
-- **Input** is typeset as you type: stacked fractions, radical signs with a bar, raised exponents. An empty slot is a dotted
-  box and the cursor is a thin line in the accent colour. A clear button appears when there is input; tap the formula to put
+- **Input** is typeset as you type: stacked fractions, radical signs with a bar, raised exponents. Letters that stand for numbers
+  are in an italic serif, so that `x` is not mistaken for `×` (π and function names stay upright). A long formula scrolls sideways
+  and follows the cursor. An empty slot is a dotted box and the cursor is a thin line in the accent colour. A clear button appears when there is input; tap the formula to put
   the cursor there. Functions are typed as a name with a slot in parentheses (`atan(□)`, `cosh(□)`); a derivative is `d/dx`
   stacked over the slot.
 - **The answer is live.** It updates as the input becomes complete: `2x + 3 = 5` shows `x = 1`; `5 ≠ 1` shows `True`. A system is

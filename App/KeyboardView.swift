@@ -451,7 +451,9 @@ private struct HeldKey: View {
     let selected = highlighted == index
     return Group {
       if let title = option.title {
-        Text(LocalizedStringKey(title)).font(.system(size: size)).lineLimit(1).minimumScaleFactor(0.45)
+        Text(LocalizedStringKey(title))
+          .font(title.isMathVariable ? .mathVariable(size: size) : .system(size: size))
+          .lineLimit(1).minimumScaleFactor(0.45)
       } else if let glyph = option.glyph {
         GlyphView(glyph: glyph)
       }
@@ -477,6 +479,8 @@ private struct GlyphView: View {
       // A long name is set smaller to begin with, and shrinks further to fit its key (with a little room at each side).
       let size: CGFloat = text.count > 7 ? 15 : text.count > 5 ? 17 : text.count > 2 ? 19 : 24
       Text(text).font(.system(size: size)).minimumScaleFactor(0.55).lineLimit(1).padding(.horizontal, 4)
+    case .variable(let text):
+      Text(text).font(.mathVariable(size: 27))
     case .fraction:
       VStack(spacing: 2) {
         box

@@ -65,6 +65,9 @@ struct CaretSpotsKey: PreferenceKey {
 /// The coordinate space the caret spots are measured in.
 let formulaSpace = "formula"
 
+/// What a scroll view scrolls to so that the cursor can be seen: a strip around it, so that some of what is on each side shows too.
+let caretAnchorID = "caret"
+
 /// A sequence of nodes in a row.
 struct MathLine: View {
   let nodes: [MathNode]
@@ -168,7 +171,8 @@ struct MathLine: View {
     HStack(alignment: .mathAxis, spacing: 0) {
       ForEach(Array(items.enumerated()), id: \.offset) { _, item in
         switch item {
-        case .caret: Caret(size: size)
+        case .caret:
+          Caret(size: size).background(Color.clear.frame(width: 96, height: 1).id(caretAnchorID))
         case .box:
           PlaceholderBox(size: size).background(spotReader { [spot(at: 0, x: $0.midX, y: $0.midY)] })
         case .node(let index):
@@ -395,6 +399,19 @@ private struct MathNodeView: View {
   }
 }
 
+extension String {
+  /// A single Latin or small Greek letter stands for a number (a variable, `e`, `i`) and is set in an italic serif, as in a
+  /// textbook, so that the letter x cannot be taken for the times sign. π is left upright.
+  var isMathVariable: Bool {
+    guard count == 1, let letter = first, letter != "π" else { return false }
+    return (letter.isASCII && letter.isLetter) || ("α"..."ω").contains(letter)
+  }
+}
+
+extension Font {
+  static func mathVariable(size: CGFloat) -> Font { .system(size: size, design: .serif).italic() }
+}
+
 private struct SymbolView: View {
   let text: String
   let size: CGFloat
@@ -405,10 +422,11 @@ private struct SymbolView: View {
   var body: some View {
     let isOperation = Self.spaced.contains(text) && !(isSign && (text == "+" || text == "−"))
     Text(text)
-      .font(.system(size: size))
+      .font(text.isMathVariable ? .mathVariable(size: size) : .system(size: size))
       .monospacedDigit()
       .fixedSize()
-      .padding(.horizontal, isOperation ? size * 0.2 : 0)
+      // A slanted letter leans out of its box a little.
+      .padding(.horizontal, isOperation ? size * 0.2 : text.isMathVariable ? size * 0.025 : 0)
   }
 }
 
