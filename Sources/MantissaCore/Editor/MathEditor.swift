@@ -214,17 +214,42 @@ public struct MathEditor: Equatable, Sendable {
     return character.isLetter ? start - 1 : offset  // a variable or constant; an operator has no operand
   }
 
+  /// `)` closes the innermost thing that is open around the cursor, wherever inside it the cursor is: in `(x²)` the key closes the
+  /// parentheses from inside the exponent, and likewise from a denominator or a root. A single `(` typed as it is (held on the
+  /// parentheses key) is closed by a single `)`. With nothing open the key does nothing.
   private mutating func closeEnclosing() {
-    guard let step = cursor.path.last, let node = container else { return }
-    switch node {
-    case .group, .function, .absolute:
-      cursor.path.removeLast()
-      cursor.offset = step.index + 1
-    case .logarithm where step.slot == 1:  // a closing parenthesis ends the argument, not the base
-      cursor.path.removeLast()
-      cursor.offset = step.index + 1
-    default: break
+    var depth = cursor.path.count
+    var end = cursor.offset
+    while true {
+      let path = cursor.path.prefix(depth)
+      let sequence = Self.sequence(in: lines[cursor.line], path: path)
+      if Self.hasOpenBracket(sequence[..<end]) {
+        cursor.path = Array(path)
+        cursor.offset = end
+        return insertNode(.symbol(")"))
+      }
+      guard depth > 0 else { return }
+      let step = cursor.path[depth - 1]
+      let node = Self.sequence(in: lines[cursor.line], path: cursor.path.prefix(depth - 1))[step.index]
+      if node.isClosedByBracket(slot: step.slot) {
+        cursor.path = Array(cursor.path.prefix(depth - 1))
+        cursor.offset = step.index + 1
+        return
+      }
+      // The base of a logarithm is not ended by `)`, and neither is what the logarithm is in.
+      if case .logarithm = node { return }
+      depth -= 1
+      end = step.index + 1
     }
+  }
+
+  private static func hasOpenBracket(_ nodes: ArraySlice<MathNode>) -> Bool {
+    var open = 0
+    for node in nodes {
+      if case .symbol("(") = node { open += 1 }
+      if case .symbol(")") = node, open > 0 { open -= 1 }
+    }
+    return open > 0
   }
 
   // MARK: Moving
@@ -301,11 +326,15 @@ public struct MathEditor: Equatable, Sendable {
   /// Deletes backwards. A symbol goes; a structure with something in it is entered from its end, so that its contents are
   /// deleted first; an empty structure goes whole. At the start of a slot the cursor steps left, and when the whole
   /// structure is empty the structure is removed.
+  ///
+  /// From just after a closing parenthesis or bar the cursor goes inside even when there is nothing there, so that deleting a
+  /// `)` never takes the function away with it; the next backspace does.
   public mutating func backspace() {
     if cursor.offset > 0 {
       let node = currentSequence[cursor.offset - 1]
-      if node.isStructure && !node.isEmptyStructure {
-        enter(index: cursor.offset - 1, slot: node.slotCount - 1, atEnd: true)
+      let slot = node.slotBeforeTheEnd
+      if node.isStructure && (!node.isEmptyStructure || node.isClosedByBracket(slot: slot)) {
+        enter(index: cursor.offset - 1, slot: slot, atEnd: true)
       } else {
         edit { sequence, offset in
           sequence.remove(at: offset - 1)

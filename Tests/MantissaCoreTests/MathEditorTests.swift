@@ -323,6 +323,112 @@ struct MathEditorTests {
     #expect(editor.cursor == MathCursor(line: 0, path: [], offset: 0))
   }
 
+  @Test("The closing key ends the parentheses from inside an exponent, a denominator or a root in them")
+  func closingFromInside() throws {
+    var power = MathEditor()
+    power.type("(x")
+    power.insertPower()
+    power.type("2)+1")
+    #expect(power.text == "(x^(2))+1" && power.cursor.path.isEmpty)
+
+    var fraction = MathEditor()
+    fraction.type("(1")
+    fraction.insertFraction()
+    fraction.type("2)+1")
+    #expect(try evaluate(fraction) == "3/2")
+
+    var root = MathEditor()
+    root.insertFunction("sin")
+    root.insertRadical()
+    root.type("4)+1")
+    #expect(root.text == "sin(√(4))+1")
+
+    var derivative = MathEditor()
+    derivative.insertCalculus(.derivative)
+    derivative.type("x")
+    derivative.insertPower()
+    derivative.type("2)")
+    #expect(derivative.cursor == MathCursor(line: 0, path: [], offset: 1))
+
+    var open = MathEditor()  // nothing to close from inside an exponent: ignored, and the cursor stays
+    open.type("x")
+    open.insertPower()
+    open.type("2)1")
+    #expect(open.text == "x^(21)")
+
+    var base = MathEditor()  // the base of a logarithm is not ended by the key
+    base.type("(")
+    base.insertLogarithm()
+    base.type("2)")
+    #expect(base.cursor.path.count == 2)
+  }
+
+  @Test("A single opening bracket typed as it is, is closed by a single closing one")
+  func literalBrackets() throws {
+    var editor = MathEditor()
+    editor.insertLiteral("(")
+    editor.type("1+2)*3")
+    #expect(try evaluate(editor) == "9")
+
+    var nested = MathEditor()
+    nested.insertLiteral("(")
+    nested.type("x")
+    nested.insertPower()
+    nested.type("2)+1")
+    #expect(nested.text == "(x^(2))+1")
+  }
+
+  @Test(
+    "Backspace after an empty pair of parentheses goes into it first, so that deleting a bracket keeps the function")
+  func backspaceAfterEmptyBrackets() {
+    let makers: [(String, (inout MathEditor) -> Void)] = [
+      ("function", { $0.insertFunction("sin") }), ("group", { $0.insertGroup() }),
+      ("absolute value", { $0.insertAbsolute() }), ("logarithm", { $0.insertLogarithm() }),
+      ("derivative", { $0.insertCalculus(.derivative) }),
+    ]
+    for (name, make) in makers {
+      var editor = MathEditor()
+      editor.type("2")
+      make(&editor)
+      while !editor.cursor.path.isEmpty { editor.moveRight() }  // out, after the whole of it
+      editor.backspace()
+      #expect(editor.lines[0].count == 2 && !editor.cursor.path.isEmpty, "\(name) was removed")
+      editor.backspace()
+      #expect(editor.lines == [[.symbol("2")]], "\(name) is still there")
+    }
+
+    var filled = MathEditor()
+    filled.insertFunction("sin")
+    filled.type("30)")
+    filled.backspace()
+    #expect(filled.text == "sin(30)" && filled.cursor.path.count == 1 && filled.cursor.offset == 2)
+  }
+
+  @Test("Backspace does not take the ends of an integral away with an empty integrand")
+  func backspaceKeepsFilledEnds() {
+    var editor = MathEditor()
+    editor.insertCalculus(.integral)
+    editor.moveRight()
+    editor.moveRight()
+    editor.moveRight()
+    editor.type("0")
+    editor.moveRight()
+    editor.type("5")
+    editor.moveRight()  // out of the integral
+    #expect(editor.text == "int(,x,0,5)")
+    editor.backspace()  // into the upper end
+    editor.backspace()
+    #expect(editor.text == "int(,x,0,)")
+    editor.moveRight()
+    editor.backspace()  // from after it: into the lower end, which is what is left
+    editor.backspace()
+    #expect(editor.text == "int(,x)")
+    editor.moveRight()
+    editor.moveRight()
+    editor.backspace()  // nothing left in it
+    #expect(editor.isEmpty)
+  }
+
   @Test("Backspace removes symbols, enters filled structures, and removes empty ones")
   func backspace() {
     var editor = MathEditor()
@@ -427,7 +533,7 @@ struct MathEditorPropertyTests {
     var editor = MathEditor()
     let symbols = ["0", "1", "2", "9", "+", "−", "×", "÷", "=", "x", "y", "π", "e", ".", "%", "!", "°", ","]
     for step in 0..<1500 {
-      let key = Int(generator.next() % 17)
+      let key = Int(generator.next() % 20)
       switch key {
       case 0, 1, 2, 3, 4: editor.insert(symbols[Int(generator.next() % UInt64(symbols.count))])
       case 5: editor.insertFraction()
@@ -440,6 +546,9 @@ struct MathEditorPropertyTests {
       case 12: editor.moveLeft()
       case 13: editor.moveRight()
       case 14, 15: editor.backspace()
+      case 16: editor.insertLiteral(generator.next() % 2 == 0 ? "(" : ")")
+      case 17: editor.insertLogarithm()
+      case 18: editor.insertCalculus(CalculusKind.allCases[Int(generator.next() % 4)])
       default:
         if generator.next() % 6 == 0 { editor.newLine() }
         if generator.next() % 60 == 0 { editor.clear() }

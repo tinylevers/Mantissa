@@ -149,9 +149,11 @@ forms. It also showed that the evaluator itself needed 120 digits to be a fair j
 - **Keys follow the old app's keyboard.** The fraction key takes the operand before the cursor (a number with its decimal
   point, a variable or constant, or a whole structure, each with any exponent, factorial, percent or degree it carries)
   as the numerator and puts the cursor in the denominator; with nothing there it starts in an empty numerator. A closing
-  parenthesis steps out of the group, function or bars the cursor is in. Backspace removes a symbol, enters a filled
-  structure from its end, removes an empty one, and at the start of a slot steps back (removing the structure only when
-  all of it is empty).
+  parenthesis closes the innermost group, function or bars around the cursor, also from inside an exponent, a denominator
+  or a root in them, and a single `(` typed as it is. Backspace removes a symbol, enters a filled structure from its end
+  (the expression, for an operator of calculus), removes an empty one, and at the start of a slot steps back (removing
+  the structure only when nothing has been typed into it). From just after a closing parenthesis it goes inside even
+  when there is nothing there, so that deleting a `)` does not take the function with it.
 - **The text written for the parser is exact, not pretty.** A fraction is `((n)/(d))`, an exponent `^(e)`, a root
   `√(r)` or `root(r,n)`; letters typed one by one are joined with `*` so that s, i, n are three variables and "a" before a
   `sin` key is `a*sin(…)`, not `asin`. The exception is an opening parenthesis typed after the letters of a function's name

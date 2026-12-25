@@ -110,11 +110,33 @@ extension MathNode {
     }
   }
 
-  /// True for a structure all of whose slots are empty (an unfilled fraction, bare parentheses, …). A calculus operator is
-  /// empty when its expression is, whatever the variable and the ends say, so that backspace removes it.
+  /// True for a structure with nothing typed into it (an unfilled fraction, bare parentheses, …). A calculus operator is empty
+  /// when its expression is and the variable and the ends are still as it started them (or were cleared), so that backspace
+  /// removes it but never takes ends that have been filled in with it.
   var isEmptyStructure: Bool {
-    if case .calculus = self { return slot(0).isEmpty }
+    if case .calculus(let kind, let slots) = self {
+      return slots[0].isEmpty && zip(slots, kind.initialSlots).allSatisfy { $0.isEmpty || $0 == $1 }
+    }
     return slotCount > 0 && (0..<slotCount).allSatisfy { slot($0).isEmpty }
+  }
+
+  /// Whether the slot `slot` ends at a closing parenthesis or bar, which the key `)` steps out of. The argument of a logarithm
+  /// does and its base does not; the expression of a derivative does and its variable does not.
+  func isClosedByBracket(slot: Int) -> Bool {
+    switch self {
+    case .group, .function, .absolute: return true
+    case .logarithm: return slot == 1
+    case .calculus(.derivative, _): return slot == 0
+    default: return false
+    }
+  }
+
+  /// Where backspace goes from just after the structure: the slot that ends there on screen. For an operator of calculus that is
+  /// its expression, or, with the expression empty, the last of the ends that has been filled in.
+  var slotBeforeTheEnd: Int {
+    guard case .calculus(let kind, let slots) = self else { return slotCount - 1 }
+    if !slots[0].isEmpty { return 0 }
+    return slots.indices.last { !slots[$0].isEmpty && slots[$0] != kind.initialSlots[$0] } ?? 0
   }
 
   /// Whether the node is a structure with slots (as opposed to a single symbol).
