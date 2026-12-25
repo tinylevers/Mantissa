@@ -506,7 +506,9 @@ private struct HistoryRow: View {
         } else {
           HStack(spacing: 6) {
             Text("=").scaledFont(size: 17).foregroundStyle(Color.supporting)
-            ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: entry.exact, size: 22) }
+            ScrollView(.horizontal, showsIndicators: false) {
+              MathLine(nodes: SolutionsDisplay.joiningWords(entry.exact), size: 22)
+            }
           }
           .foregroundStyle(Color.accentText)
         }

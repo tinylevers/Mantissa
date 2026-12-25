@@ -39,6 +39,30 @@ final class StatisticsDisplayTests: XCTestCase {
     XCTAssertEqual(report.summary.plainText.hasPrefix("Line = y = "), true)
   }
 
+  /// A regression test of 1.2.1: with variables in italic, words that were a symbol to a letter were set as variables.
+  func testTheWordsOfAnAnswerAreNotSetAsVariables() throws {
+    let report = try XCTUnwrap(solutions("stats(2,4,4,4,5,5,7,9)"))
+    XCTAssertTrue(report.summary.contains(.symbol("Count")))
+    XCTAssertFalse(report.summary.contains(.symbol("C")))
+    XCTAssertEqual(try XCTUnwrap(solutions("x+1=x")).summary, [.symbol("No"), .symbol(" "), .symbol("solution")])
+  }
+
+  /// What 1.2.0 wrote into the history: a symbol to a letter.
+  func testTheWordsOfAnOlderHistoryAreJoinedToBeShown() {
+    func letters(_ text: String) -> [MathNode] { text.map { .symbol(String($0)) } }
+    XCTAssertEqual(
+      SolutionsDisplay.joiningWords(letters("No solution")),
+      [.symbol("No"), .symbol(" "), .symbol("solution")])
+    XCTAssertEqual(SolutionsDisplay.joiningWords(letters("False")), [.symbol("False")])
+    XCTAssertEqual(
+      SolutionsDisplay.joiningWords(letters("Count = 8, Mean = 5")),
+      [.symbol("Count")] + letters(" = 8, ") + [.symbol("Mean")] + letters(" = 5"))
+    // The letters of a product, and of unknowns after a comma, stay the variables they are.
+    for answer in ["2ab", "x=2, y=3", "abc+1"] {
+      XCTAssertEqual(SolutionsDisplay.joiningWords(letters(answer)), letters(answer), answer)
+    }
+  }
+
   func testAPolynomialFitHasItsCoefficientsAndAHeading() throws {
     let report = try XCTUnwrap(solutions("polyreg([[0,3],[1,2],[2,3],[3,6]], 2)"))
     XCTAssertEqual(report.heading?.plainText, "y = a₂x^2 + a₁x + a₀")

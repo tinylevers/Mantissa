@@ -68,7 +68,53 @@ struct SolutionsDisplay: Equatable {
     }
   }
 
-  private static func text(_ string: String) -> [MathNode] { string.map { .symbol(String($0)) } }
+  /// Words among the nodes of an answer: a symbol to a word, not to a letter, which would set it as a variable.
+  private static func text(_ string: String) -> [MathNode] {
+    var nodes: [MathNode] = []
+    var word = ""
+    for character in string {
+      if character.isLetter {
+        word.append(character)
+        continue
+      }
+      if !word.isEmpty { nodes.append(.symbol(word)) }
+      nodes.append(.symbol(String(character)))
+      word = ""
+    }
+    if !word.isEmpty { nodes.append(.symbol(word)) }
+    return nodes
+  }
+
+  /// An answer recorded before 1.2.1 has its words spelled one letter to a symbol (`No solution`, `Count = 8`); this puts
+  /// them together. A word there is known by a space beside its letters, or by being the whole answer; the letters of a
+  /// product (`2ab`) have neither.
+  static func joiningWords(_ nodes: [MathNode]) -> [MathNode] {
+    func letter(_ index: Int) -> String? {
+      guard case .symbol(let text) = nodes[index], text.count == 1, text.first?.isLetter == true else { return nil }
+      return text
+    }
+    if ["True", "False"].contains(nodes.plainText) { return [.symbol(nodes.plainText)] }
+    var joined: [MathNode] = []
+    var start = 0
+    while start < nodes.count {
+      var end = start
+      var word = ""
+      while end < nodes.count, let next = letter(end) {
+        word += next
+        end += 1
+      }
+      let spaced =
+        (start > 0 && nodes[start - 1] == .symbol(" ")) || (end < nodes.count && nodes[end] == .symbol(" "))
+      if end - start > 1 && spaced {
+        joined.append(.symbol(word))
+        start = end
+      } else {
+        joined.append(nodes[start])
+        start += 1
+      }
+    }
+    return joined
+  }
 
   init(kind: Kind, lines: [Line] = [], notation: [MathNode]? = nil) {
     self.kind = kind
