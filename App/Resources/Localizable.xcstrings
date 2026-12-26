@@ -3862,6 +3862,28 @@
           }
         }
       }
+    },
+    "Couldn't paste": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼り付けられません"
+          }
+        }
+      }
+    },
+    "The text on the clipboard isn't a formula. Write a matrix as [[1,2],[3,4]].": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボードの文字列は式として読めません．行列は [[1,2],[3,4]] と書きます．"
+          }
+        }
+      }
     }
   }
 }

@@ -270,10 +270,18 @@ final class AppModel {
   /// Whether the pasteboard holds text (asking does not show the system's paste prompt; reading it does).
   var canPaste: Bool { UIPasteboard.general.hasStrings }
 
+  /// Set when what was pasted is not a formula, so that the screen can say so.
+  var pasteFailed = false
+
   /// Puts the formula on the pasteboard at the cursor, typeset, when it reads as one.
   func paste() {
     let previous = editor
-    guard let text = UIPasteboard.general.string, editor.paste(text) else { return }
+    // No text also when the person refused the system's paste prompt, which needs no message.
+    guard let text = UIPasteboard.general.string else { return }
+    guard editor.paste(text) else {
+      pasteFailed = true
+      return
+    }
     feedback.impactOccurred()
     if edited(from: previous) { refresh() }
   }

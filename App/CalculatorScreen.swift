@@ -62,6 +62,10 @@ struct CalculatorScreen: View {
     .sheet(isPresented: presented(\.showsHistory, inCompactWindow: true)) { HistoryView() }
     .sheet(isPresented: presented(\.showsSettings, inCompactWindow: true)) { SettingsView() }
     .sheet(isPresented: $managesFolders) { FoldersView() }
+    .alert("Couldn't paste", isPresented: Binding(get: { model.pasteFailed }, set: { model.pasteFailed = $0 })) {
+    } message: {
+      Text("The text on the clipboard isn't a formula. Write a matrix as [[1,2],[3,4]].")
+    }
     .alert("New folder", isPresented: $asksForFolder) {
       TextField("Name", text: $newFolderName)
       Button("Create") {

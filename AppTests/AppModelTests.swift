@@ -1062,6 +1062,19 @@ final class AppModelTests: XCTestCase {
     XCTAssertEqual(answer.decimal?.plainText.hasPrefix("19.47"), true)
   }
 
+  func testPastingWhatIsNotAFormulaSaysSo() {
+    let model = makeModel()
+    UIPasteboard.general.string = "[1,2,3]"
+    model.paste()
+    XCTAssertTrue(model.pasteFailed)
+    XCTAssertEqual(model.inputText, "")
+    model.pasteFailed = false
+    UIPasteboard.general.string = "1+2"
+    model.paste()
+    XCTAssertFalse(model.pasteFailed)
+    XCTAssertEqual(model.inputText, "1 + 2")
+  }
+
   func testTheFormulaAndTheAnswerCanBeCopiedAsLaTeX() async {
     let model = makeModel()
     model.press(.squareRoot)
