@@ -42,6 +42,8 @@ simple as it is.
   stacked over the slot.
 - **Undo** (↶) takes back the last change to the formula, one key at a time, a cleared formula or one replaced from the
   history included; holding it offers Redo, and ⌘Z and ⇧⌘Z do the same on a hardware keyboard. Moving the cursor is not a step.
+- **Arguments**: inside a function whose arguments have an order (the distributions, `nCr`, `mod`, a regression …) a line
+  under the formula names them, `normalcdf(x, μ, σ)`, with the one being typed picked out.
 - **The folder** beside the keyboard mode is where what is worked out is saved (temp unless one is chosen; tinted while it is
   a folder). Its menu chooses, makes and manages folders.
 - **The answer is live.** It updates as the input becomes complete: `2x + 3 = 5` shows `x = 1`; `5 ≠ 1` shows `True`. A system is

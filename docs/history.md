@@ -49,6 +49,11 @@ a problem from a version 1 file gets its kind when the file is first read.
 - **When it is written**: once its answer has stood for 1.2 seconds, and at once before it is replaced (AC, opening another
   problem), when the folder changes, when the history is opened and when the app is left. Moving the cursor or looking at an
   earlier problem records nothing.
+- **A formula that was only half typed gives way** to the one it grows into (`8+7`, then `8+75`): everything it had is still
+  there and what is new is at the end (more digits or terms, the inside of the last structure, a fraction made of the last
+  number, another equation below). It stays if it was starred, given a note or moved, if the folder has changed, if the
+  formula was cleared or replaced in between, or if nothing was typed for 30 seconds. A problem that was already in the
+  history before is never removed this way.
 - A **note** is one line of the person's own words (200 characters), shown under the problem and found by search.
 - A problem's **Edit** screen (a swipe, a long press, or the VoiceOver action "Edit") has the note, the folder, saved, share and delete.
 - **Share** gives the problem, or what is shown, as plain text, one per line (`x^2-5x+6=0 → x = 2, x = 3 — note`), through the system's share
