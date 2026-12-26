@@ -49,8 +49,9 @@ Website: <https://tinylevers.pages.dev/mantissa/>
 - **Modes for the keyboard.** In Settings the keyboard can be set to Standard (Basic, Functions, Trig, Calculus), Matrices (Basic, Functions, Trig, Matrix) or
   Statistics and probability (Basic, Functions, Statistics, Probability), as the modes of a calculator show the keys for what it is used for; a chip beside the
   angle unit always says the mode (STANDARD, MATRIX or STAT) and changes it. Every function can be typed in any mode, and answers do not depend on it.
-- **A history you can organise.** Each problem has a kind (arithmetic, algebra, calculus, matrices, statistics, …); search the problems,
-  answers and notes, filter by kind, saved or list, group by day or kind, give a problem a note and a list, share problems as text, and export
+- **A history you can organise.** Choose a folder beside the keyboard mode and what you work out is saved in it (temp, the default,
+  keeps the latest). Each problem has a kind (arithmetic, algebra, calculus, matrices, statistics, …); search the problems,
+  answers and notes, filter by kind, saved or folder, group by day or kind, give a problem a note, share problems as text, and export
   or import the history as a file. See [docs/history.md](docs/history.md).
 - **A maths keyboard.** Stacked fractions, roots and powers as you type; hold a key with a dot to slide to its alternatives.
 - **For everyone.** Formulas are given to VoiceOver as words (fractions, roots and matrices included, in English and Japanese), the graph

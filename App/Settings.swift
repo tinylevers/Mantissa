@@ -51,6 +51,7 @@ struct SettingsStorage {
     static let digits = "decimalDigits"
     static let language = "language"
     static let keyboardMode = "keyboardMode"
+    static let folder = "currentFolder"
   }
 
   var angleUnit: AngleUnit {
@@ -69,6 +70,12 @@ struct SettingsStorage {
   var language: AppLanguage {
     get { AppLanguage(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .system }
     nonmutating set { defaults.set(newValue.rawValue, forKey: Key.language) }
+  }
+
+  /// The folder chosen to save into; `nil` is temp. The folder may since have been removed.
+  var folder: UUID? {
+    get { defaults.string(forKey: Key.folder).flatMap(UUID.init(uuidString:)) }
+    nonmutating set { defaults.set(newValue?.uuidString, forKey: Key.folder) }
   }
 
   var keyboardMode: KeyboardMode {

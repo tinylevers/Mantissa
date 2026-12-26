@@ -66,22 +66,40 @@ enum HistoryKind: String, CaseIterable, Codable, Identifiable, Sendable {
   }
 }
 
-/// A list the person made to keep problems together (an exam, a lab). A problem is in one list at most.
-struct HistoryList: Codable, Identifiable, Equatable {
+/// A folder the person made to keep problems together (an exam, a lab). A problem is in one folder at most; one in none is
+/// in temp.
+struct HistoryFolder: Codable, Identifiable, Equatable {
   var id = UUID()
   var name: String
 }
 
 /// What the history is narrowed to. Everything that is set must hold (a problem passes only if it passes all of them).
 struct HistoryFilter: Equatable {
-  /// Words that must all be found, each in the problem, in an answer, in the note or in the name of the list (not across two of them).
+  /// Words that must all be found, each in the problem, in an answer, in the note or in the name of the folder (not across two
+  /// of them).
   var text = ""
   var kind: HistoryKind?
   var savedOnly = false
-  var listID: HistoryList.ID?
+  var folder = FolderFilter.all
 
   var isActive: Bool {
-    !HistorySearch.terms(of: text).isEmpty || kind != nil || savedOnly || listID != nil
+    !HistorySearch.terms(of: text).isEmpty || kind != nil || savedOnly || folder != .all
+  }
+}
+
+/// Which folders' problems are shown.
+enum FolderFilter: Hashable {
+  case all
+  /// The problems in no folder.
+  case temp
+  case folder(HistoryFolder.ID)
+
+  /// The folder, or temp when it is `nil`.
+  static func of(_ id: HistoryFolder.ID?) -> FolderFilter { id.map(FolderFilter.folder) ?? .temp }
+
+  var folderID: HistoryFolder.ID? {
+    if case .folder(let id) = self { return id }
+    return nil
   }
 }
 
@@ -117,9 +135,9 @@ enum HistorySearch {
 struct HistoryImportResult: Equatable {
   /// Problems that were not in the history.
   var added = 0
-  /// Problems that were, whose date, star, note or list may have been completed.
+  /// Problems that were, whose date, star, note or folder may have been completed.
   var alreadyThere = 0
-  var listsAdded = 0
+  var foldersAdded = 0
 }
 
 enum HistoryImportError: Error, Equatable {
@@ -130,7 +148,7 @@ enum HistoryImportError: Error, Equatable {
   case tooLarge
 }
 
-/// The file the history is kept in, and the backup that is the same thing: a version, the problems and the lists.
+/// The file the history is kept in, and the backup that is the same thing: a version, the problems and the folders.
 struct HistoryFile: Codable {
   static let currentVersion = 2
   /// The largest file, in bytes, and the most problems that an import takes.
@@ -139,7 +157,13 @@ struct HistoryFile: Codable {
 
   var version = HistoryFile.currentVersion
   var entries: [HistoryEntry]
-  var lists: [HistoryList]
+  var folders: [HistoryFolder]
+
+  /// Folders were called lists up to 1.2, and the file still calls them that.
+  enum CodingKeys: String, CodingKey {
+    case version, entries
+    case folders = "lists"
+  }
 
   enum Reading {
     case current(HistoryFile)

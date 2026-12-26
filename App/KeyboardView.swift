@@ -70,6 +70,7 @@ struct KeyboardView: View {
       } else {
         controlButton("abc", accessibility: "Letters") { showsLetters = true }
       }
+      undoButton
       controlButton(systemImage: "arrow.left", accessibility: "Move left", repeats: true) { model.press(.left) }
       controlButton(systemImage: "arrow.right", accessibility: "Move right", repeats: true) { model.press(.right) }
       controlButton(systemImage: "return", accessibility: "New line") { model.press(.newLine) }
@@ -80,6 +81,23 @@ struct KeyboardView: View {
     .frame(height: 44)
     .padding(.horizontal, 6)
     .padding(.top, 4)
+  }
+
+  /// Takes back the last change to the formula, a cleared one included; held, it offers Redo.
+  private var undoButton: some View {
+    Menu {
+      Button("Redo", systemImage: "arrow.uturn.forward") { model.redo() }.disabled(!model.canRedo)
+    } label: {
+      Image(systemName: "arrow.uturn.backward").font(.system(size: 18))
+        .foregroundStyle(model.canUndo ? Color.primary : Color.primary.opacity(0.3))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+    } primaryAction: {
+      model.undo()
+    }
+    .buttonStyle(.plain)
+    .disabled(!model.canUndo && !model.canRedo)
+    .accessibilityLabel("Undo")
   }
 
   private func controlButton(

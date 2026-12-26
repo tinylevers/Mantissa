@@ -23,10 +23,11 @@ a problem from a version 1 file gets its kind when the file is first read.
 
 ### Search and filters
 
-- A **search field** matches the problem, its answers (exact and decimal), its note and the name of its list, as plain text. Several
+- A **search field** matches the problem, its answers (exact and decimal), its note and the name of its folder, as plain text. Several
   words must all be found. It ignores case, spaces, round brackets and the typographic signs (`-` finds `−`, `/` finds `÷`, `x^2` finds
   `x²`), so `0.5` finds `1/2 = 0.5` and `sin` every problem with a sine.
-- **Chips**: *Saved*, a menu of the kinds (with how many problems each has), and a menu of the lists. Search and the three filters
+- **Chips**: *Saved*, a menu of the kinds (with how many problems each has), and a menu of the folders (all, temp, or one; the
+  history opens on the folder being worked in). Search and the three filters
   combine: a problem is shown only if it passes all that are set. When something narrows the history a line says "12 of 87 problems",
   and when nothing is left the screen says so and offers to clear the filters.
 - **Grouping** by day (as before) or by kind, from the ellipsis menu; the choice is kept.
@@ -34,17 +35,28 @@ a problem from a version 1 file gets its kind when the file is first read.
 
 ### Keeping
 
-- A **list** is a name the person makes (an exam, a lab). A problem is in one list at most, and a problem in a list is saved: it is never
-  dropped to make room, and "Clear history" keeps it. Removing a list keeps its problems, saved. Lists are made and renamed in the
-  "Lists…" screen or from a problem's Edit screen.
+- A **folder** is a name the person makes (an exam, a lab; folders were called lists in 1.2, and the file still says `lists`
+  and `listID`). The button beside the keyboard mode chooses where what is worked out is saved: **temp** (the default) or a
+  folder, and it is tinted while it is a folder. A problem in a folder is kept like a saved one: it is never dropped to make
+  room, and "Clear history" keeps it. It is not starred, so the star still marks what matters. Folders are made from that
+  button, from "Folders…" in the history's menu (where they are also renamed and removed), or from a problem's Edit screen.
+  Removing a folder moves its problems to temp and saves them.
+- **What goes where** when the same problem is worked out again: in temp it moves to the top wherever it already is, so
+  nothing is taken out of a folder by working in temp; in a folder, the copy in that folder moves to the top, or else the one
+  in temp moves in; a copy in another folder stays there and this folder gets its own.
+- Choosing a folder does not move what is on the screen: it takes what is worked out from then on. A problem is moved with
+  its Edit screen.
+- **When it is written**: once its answer has stood for 1.2 seconds, and at once before it is replaced (AC, opening another
+  problem), when the folder changes, when the history is opened and when the app is left. Moving the cursor or looking at an
+  earlier problem records nothing.
 - A **note** is one line of the person's own words (200 characters), shown under the problem and found by search.
-- A problem's **Edit** screen (a swipe, a long press, or the VoiceOver action "Edit") has the note, the list, saved, share and delete.
+- A problem's **Edit** screen (a swipe, a long press, or the VoiceOver action "Edit") has the note, the folder, saved, share and delete.
 - **Share** gives the problem, or what is shown, as plain text, one per line (`x^2-5x+6=0 → x = 2, x = 3 — note`), through the system's share
-  sheet, under the name of the list when the history is narrowed to one.
-- **Export** writes the whole history, lists and notes included, as a JSON file through the system's file panel; **Import** reads
-  such a file, or a file that version 1 of the app wrote, and adds it to the history: a problem that is already there (by its text)
-  keeps its identity and takes the later date, the star, the note and the list that it lacked; a list is matched by its name and made when
-  there is none; nothing is removed. A file that is not a Mantissa history, that a newer version made, or that is over 20 MB is refused with a message and changes nothing.
+  sheet, under the name of the folder when the history is narrowed to one.
+- **Export** writes the whole history, folders and notes included, as a JSON file through the system's file panel; **Import** reads
+  such a file, or a file that version 1 of the app wrote, and adds it to the history: a problem that is already there (by its text,
+  in the same folder, or with one of the two in temp) keeps its identity and takes the later date, the star, the note and the folder
+  that it lacked; a folder is matched by its name and made when there is none; nothing is removed. A file that is not a Mantissa history, that a newer version made, or that is over 20 MB is refused with a message and changes nothing.
 
 ### What it will not do
 
@@ -55,7 +67,7 @@ No cloud, no sync, no accounts, no tags, no nested lists, no rich text. The hist
 `history.json` is `{"version": 2, "entries": […], "lists": […]}`; a problem has the optional `kind`, `note` and `listID` besides what it had.
 A version 1 file (a bare array) is read; the first write of the new format leaves the old file's bytes in `history-v1.json`. A file that
 cannot be read, or that a newer version made, is moved to `history-unreadable.json` or `history-from-a-newer-version.json` and never written over (it used to be
-replaced by an empty history). A list that a problem names and that does not exist is dropped from the problem.
+replaced by an empty history). A folder that a problem names and that does not exist is dropped from the problem.
 The backup is the same format, written pretty-printed.
 
 ## Tests
@@ -63,7 +75,7 @@ The backup is the same format, written pretty-printed.
 - `ProblemKindTests` (engine): a table of 89 texts written by hand from the rules, including rows that pin the order, and the texts that
   cannot be read.
 - `HistoryOrganisationTests` (app): the kind of each recorded problem, the version 1 file read and copied once, the file set aside, notes
-  and lists, the limit and clearing, a table of searches and filters, the sharing text, the backup round trip, the merge rules, the refusals.
+  and folders, what goes where, the limit and clearing, a table of searches and filters, the sharing text, the backup round trip, the merge rules, the refusals.
 - `SpokenMathTests`: a row read with its note and list; `HistoryStoreTests`: the earlier behaviour still holds.
 - The screen tour and the accessibility audit run on the new screens.
 

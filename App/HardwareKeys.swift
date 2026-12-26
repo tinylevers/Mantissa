@@ -64,8 +64,6 @@ enum HardwareKeys {
 struct HardwareKeyboardInput: ViewModifier {
   @Environment(AppModel.self) private var model
   @FocusState private var hasFocus: Bool
-  /// Whether a text field, in a sheet, a popover or an alert over the calculator, has the keyboard.
-  @State private var textInputIsActive = false
 
   func body(content: Content) -> some View {
     content
@@ -76,7 +74,7 @@ struct HardwareKeyboardInput: ViewModifier {
         guard
           let actions = HardwareKeys.actions(
             key: press.key, characters: press.characters, modifiers: press.modifiers, inMatrix: model.editor.isInMatrix,
-            textInputIsActive: textInputIsActive)
+            textInputIsActive: model.textInputIsActive)
         else { return .ignored }
         model.press(actions)
         return .handled
@@ -86,16 +84,16 @@ struct HardwareKeyboardInput: ViewModifier {
       // keyboard, in a sheet, a popover or an alert over the calculator. While it has, the keys are its own: they are not
       // handled here, so they go on to the field. The calculator keeps its focus, because taking it away ends the editing.
       .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { _ in
-        textInputIsActive = true
+        model.textInputIsActive = true
       }
       .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidBeginEditingNotification)) { _ in
-        textInputIsActive = true
+        model.textInputIsActive = true
       }
       .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidEndEditingNotification)) { _ in
-        textInputIsActive = false
+        model.textInputIsActive = false
       }
       .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidEndEditingNotification)) { _ in
-        textInputIsActive = false
+        model.textInputIsActive = false
       }
       // A sheet or a popover takes the focus; when it goes the typing has to come back.
       .onChange(of: model.showsHistory) { if !$1 { hasFocus = true } }

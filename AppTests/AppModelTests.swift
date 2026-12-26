@@ -955,4 +955,110 @@ final class AppModelTests: XCTestCase {
     model.copyAnswerOrInput()
     XCTAssertEqual(UIPasteboard.general.string, "3 +")
   }
+
+  // MARK: Folders, undo and what is recorded
+
+  /// Waits until an answer for what is typed now has arrived and is waiting to be recorded.
+  private func settle(_ model: AppModel) async {
+    _ = await answer(model)
+    try? await Task.sleep(nanoseconds: 100_000_000)
+  }
+
+  private func type(_ model: AppModel, _ text: String) {
+    for character in text { model.press(.symbol(String(character))) }
+  }
+
+  func testWhatIsClearedAtOnceIsStillInTheHistory() async {
+    let model = makeModel()
+    type(model, "2+3")
+    await settle(model)
+    model.clearAll()
+    XCTAssertEqual(model.history.entries.map(\.text), ["2+3"])
+  }
+
+  func testTheChosenFolderTakesWhatIsWorkedOut() async throws {
+    let model = makeModel()
+    let lab = try XCTUnwrap(model.history.createFolder(named: "Lab"))
+    type(model, "2+3")
+    await settle(model)
+    // What is on the screen was worked out before the folder was chosen, so it stays in temp.
+    model.currentFolderID = lab.id
+    XCTAssertNil(model.history.entries.first?.folderID)
+    model.clearAll()
+    type(model, "4+4")
+    await settle(model)
+    model.flushRecording()
+    XCTAssertEqual(model.history.entries.first?.folderID, lab.id)
+    XCTAssertEqual(model.history.entries.count, 2)
+
+    model.history.deleteFolder(lab.id)
+    XCTAssertNil(model.currentFolderID, "a removed folder counts as temp")
+  }
+
+  func testTheChosenFolderIsRemembered() throws {
+    let defaults = UserDefaults(suiteName: "dev.kosuke.mantissa.tests")!
+    defaults.removePersistentDomain(forName: "dev.kosuke.mantissa.tests")
+    let store = HistoryStore(fileURL: nil)
+    let lab = try XCTUnwrap(store.createFolder(named: "Lab"))
+    AppModel(history: store, defaults: defaults).currentFolderID = lab.id
+    XCTAssertEqual(AppModel(history: store, defaults: defaults).currentFolderID, lab.id)
+  }
+
+  func testMovingTheCursorOrLookingAtAnOldProblemRecordsNothingNew() async throws {
+    let model = makeModel()
+    let lab = try XCTUnwrap(model.history.createFolder(named: "Lab"))
+    type(model, "2+3")
+    await settle(model)
+    model.flushRecording()
+    model.currentFolderID = lab.id
+    model.press(.left)
+    await settle(model)
+    model.flushRecording()
+    XCTAssertNil(model.history.entries.first?.folderID, "the cursor moved, the problem did not")
+
+    model.clearAll()
+    model.open(try XCTUnwrap(model.history.entries.first))
+    await settle(model)
+    model.flushRecording()
+    XCTAssertEqual(model.history.entries.count, 1)
+    XCTAssertNil(model.history.entries[0].folderID)
+  }
+
+  func testUndoBringsBackAClearedFormulaAndRedoClearsItAgain() async {
+    let model = makeModel()
+    XCTAssertFalse(model.canUndo)
+    type(model, "2+3")
+    model.clearAll()
+    XCTAssertTrue(model.editor.isEmpty)
+    model.undo()
+    XCTAssertEqual(model.editor.text, "2+3")
+    let outcome = await answer(model)
+    guard case .answer = outcome else { return XCTFail("no answer after undo: \(outcome)") }
+    model.redo()
+    XCTAssertTrue(model.editor.isEmpty)
+    model.undo()
+    model.undo()
+    XCTAssertEqual(model.editor.text, "2+")
+    model.press(.symbol("7"))
+    XCTAssertFalse(model.canRedo, "a new change ends what could be redone")
+    XCTAssertEqual(model.editor.text, "2+7")
+  }
+
+  func testMovingTheCursorIsNotAStepToUndo() {
+    let model = makeModel()
+    type(model, "12")
+    model.press(.left)
+    model.undo()
+    XCTAssertEqual(model.editor.text, "1")
+  }
+
+  func testAnInverseFunctionInDegreesIsGivenInDegrees() async {
+    let model = makeModel()
+    model.angleUnit = .degrees
+    model.press(.function("asin"))
+    type(model, "1÷3")
+    guard case .answer(let answer) = await answer(model) else { return XCTFail("no answer") }
+    XCTAssertEqual(answer.exact.plainText, "asin(1/3)", "not 180asin(1/3)/π, which reads back 180/π times too large")
+    XCTAssertEqual(answer.decimal?.plainText.hasPrefix("19.47"), true)
+  }
 }

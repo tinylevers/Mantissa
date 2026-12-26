@@ -6,6 +6,9 @@ struct CalculatorScreen: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var showsFullGraph = false
+  @State private var asksForFolder = false
+  @State private var newFolderName = ""
+  @State private var managesFolders = false
   /// The whole window; `window` below is what is left for the calculator itself once the history column has taken its share.
   @State private var fullWindow = WindowMetrics.firstGuess
   /// The room the window controls of an iPad window take at its top-left corner; they lie over the content.
@@ -58,6 +61,14 @@ struct CalculatorScreen: View {
     // On the iPhone, and in a narrow window, History and Settings are sheets; with more room they are popovers from their buttons.
     .sheet(isPresented: presented(\.showsHistory, inCompactWindow: true)) { HistoryView() }
     .sheet(isPresented: presented(\.showsSettings, inCompactWindow: true)) { SettingsView() }
+    .sheet(isPresented: $managesFolders) { FoldersView() }
+    .alert("New folder", isPresented: $asksForFolder) {
+      TextField("Name", text: $newFolderName)
+      Button("Create") {
+        if let folder = model.history.createFolder(named: newFolderName) { model.currentFolderID = folder.id }
+      }
+      Button("Cancel", role: .cancel) {}
+    }
   }
 
   /// The top bar, the workspace and the keyboard.
@@ -154,7 +165,50 @@ struct CalculatorScreen: View {
     .accessibilityValue(Text(model.keyboardMode.title))
   }
 
-  /// The angle unit (tap to switch), the keyboard's mode (a menu) and Settings.
+  /// Where what is worked out is kept: temp, or a folder. Tinted while it is a folder, so that it is seen.
+  private var folderChip: some View {
+    let folder = model.history.folder(model.currentFolderID)
+    let name = folder.map { Text(verbatim: $0.name) } ?? Text("temp")
+    return Menu {
+      // The heading says what choosing one does.
+      Section("Save into") {
+        Picker(
+          "Save into",
+          selection: Binding(get: { model.currentFolderID }, set: { model.currentFolderID = $0 })
+        ) {
+          Label("temp", systemImage: "clock").tag(HistoryFolder.ID?.none)
+          ForEach(model.history.folders) { folder in
+            Label(title: { Text(verbatim: folder.name) }, icon: { Image(systemName: "folder") })
+              .tag(HistoryFolder.ID?.some(folder.id))
+          }
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
+      }
+      Button("New folder…", systemImage: "folder.badge.plus") {
+        newFolderName = ""
+        asksForFolder = true
+      }
+      Button("Manage folders…", systemImage: "folder.badge.gearshape") { managesFolders = true }
+    } label: {
+      HStack(spacing: 4) {
+        Image(systemName: "folder").scaledFont(size: 12, weight: .semibold)
+        name.scaledFont(size: 13, weight: .semibold).lineLimit(1).truncationMode(.tail)
+      }
+      .padding(.horizontal, 10)
+      .padding(.vertical, 5)
+      .background(
+        folder == nil ? Color.primary.opacity(0.1) : Color.accentColor.opacity(0.14), in: Capsule()
+      )
+      .foregroundStyle(folder == nil ? Color.primary.opacity(0.75) : Color.accentText)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .accessibilityLabel("Save into")
+    .accessibilityValue(name)
+  }
+
+  /// The angle unit (tap to switch), the keyboard's mode (a menu), the folder (a menu) and Settings.
   private var topBar: some View {
     ZStack {
       HStack {
@@ -175,7 +229,8 @@ struct CalculatorScreen: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Angle unit")
         modeChip
-        Spacer()
+        folderChip
+        Spacer(minLength: 0)
         // Each icon has a 44 pt target; the icons are drawn where they were (their centres 44 pt apart, the last 31.3 pt from the edge).
         HStack(spacing: -0.4) {
           if !showsHistoryColumn {

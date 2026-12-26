@@ -7,15 +7,15 @@ permission (no camera, photos, location, contacts or network).
 
 | What | Where | Why |
 |---|---|---|
-| The problems you have solved and their answers (the history), with the star, the note and the list you gave them, and your lists | A file in the app's own storage on your iPhone or iPad | So you can look at them again and find them. |
-| Your choices in Settings: angle unit, number of digits, keyboard mode, language, and how the history is grouped | The app's own defaults on your iPhone or iPad | So the app opens the way you left it. |
+| The problems you have solved and their answers (the history), with the star, the note and the folder of each, and your folders | A file in the app's own storage on your iPhone or iPad | So you can look at them again and find them. |
+| Your choices: angle unit, number of digits, keyboard mode, language, the folder being saved into, and how the history is grouped | The app's own defaults on your iPhone or iPad | So the app opens the way you left it. |
 
 Nothing else is stored. Both are removed when you delete the app, and "Clear history" in the history screen removes the problems
-(saved ones, and those in a list, stay until you unsave or delete them; a list stays until you delete it).
+(saved ones, and those in a folder, stay until you unsave or delete them; a folder stays until you delete it).
 
 ## Backup files and sharing
 
-"Export…" in the history saves a copy of the history (the problems, their notes and your lists) as a file in the place you choose
+"Export…" in the history saves a copy of the history (the problems, their notes and your folders) as a file in the place you choose
 in the system's file panel, and "Import…" reads a file you choose there. Mantissa sends neither anywhere. "Share" gives the text of
 a problem, or of the problems shown, to the app you pick in the system's share sheet. A file you export is yours: it stays where you
 saved it, also after you delete the app, and you remove it yourself.

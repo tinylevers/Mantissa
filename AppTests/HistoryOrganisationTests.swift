@@ -3,7 +3,7 @@ import XCTest
 
 @testable import Mantissa
 
-/// The history's kinds, notes, lists, search and filters, its file format and its backup.
+/// The history's kinds, notes, folders, search and filters, its file format and its backup.
 @MainActor
 final class HistoryOrganisationTests: XCTestCase {
   // MARK: Helpers
@@ -122,7 +122,7 @@ final class HistoryOrganisationTests: XCTestCase {
     XCTAssertEqual(store.entries.map(\.id), old.map(\.id))
     XCTAssertEqual(store.entries.map(\.isSaved), [false, true])
     XCTAssertEqual(store.entries.map(\.kind), [.algebra, .arithmetic])
-    XCTAssertTrue(store.lists.isEmpty)
+    XCTAssertTrue(store.folders.isEmpty)
     // Nothing is written until something changes.
     XCTAssertEqual(try Data(contentsOf: file), bytes)
     XCTAssertFalse(FileManager.default.fileExists(atPath: sibling("history-v1.json", of: file).path))
@@ -137,22 +137,22 @@ final class HistoryOrganisationTests: XCTestCase {
     XCTAssertEqual(try Data(contentsOf: sibling("history-v1.json", of: file)), bytes)
   }
 
-  func testKindsNotesAndListsAreKeptBetweenLaunches() throws {
+  func testKindsNotesAndFoldersAreKeptBetweenLaunches() throws {
     let file = temporaryFile()
     defer { remove(file) }
     let first = sampleStore(file: file)
-    let list = try XCTUnwrap(first.createList(named: "Exam 1"))
+    let list = try XCTUnwrap(first.createFolder(named: "Exam 1"))
     let target = try entry(first, "gcd(12,18)")
     first.assign(target.id, to: list.id)
     first.setNote("check the sign", of: target.id)
 
     let second = HistoryStore(fileURL: file)
-    XCTAssertEqual(second.lists, first.lists)
+    XCTAssertEqual(second.folders, first.folders)
     XCTAssertEqual(second.entries.map(\.kind), first.entries.map(\.kind))
     let again = try entry(second, "gcd(12,18)")
-    XCTAssertEqual(again.listID, list.id)
+    XCTAssertEqual(again.folderID, list.id)
     XCTAssertEqual(again.note, "check the sign")
-    XCTAssertTrue(again.isSaved)
+    XCTAssertFalse(again.isSaved, "a folder keeps a problem without a star")
   }
 
   func testAFileThatCannotBeReadIsSetAsideNeverWrittenOver() throws {
@@ -182,64 +182,64 @@ final class HistoryOrganisationTests: XCTestCase {
     defer { remove(file) }
     var lonely = HistoryEntry(
       date: Date(timeIntervalSince1970: 5), lines: lines("1+1"), exact: nodes("2"), decimal: nil)
-    lonely.listID = UUID()
+    lonely.folderID = UUID()
     lonely.kind = .arithmetic
-    try HistoryFile(entries: [lonely], lists: []).encoded().write(to: file)
-    XCTAssertNil(HistoryStore(fileURL: file).entries[0].listID)
+    try HistoryFile(entries: [lonely], folders: []).encoded().write(to: file)
+    XCTAssertNil(HistoryStore(fileURL: file).entries[0].folderID)
   }
 
   // MARK: Lists and notes
 
   func testListNamesAreCleanedAndNotRepeated() throws {
     let store = HistoryStore(fileURL: nil)
-    XCTAssertNil(store.createList(named: "   "))
-    let exam = try XCTUnwrap(store.createList(named: "  Exam 1 "))
+    XCTAssertNil(store.createFolder(named: "   "))
+    let exam = try XCTUnwrap(store.createFolder(named: "  Exam 1 "))
     XCTAssertEqual(exam.name, "Exam 1")
-    XCTAssertEqual(store.createList(named: "exam 1")?.id, exam.id, "the case does not make another list")
-    XCTAssertEqual(store.lists.count, 1)
-    let long = try XCTUnwrap(store.createList(named: String(repeating: "a", count: 100)))
-    XCTAssertEqual(long.name.count, HistoryStore.listNameLimit)
+    XCTAssertEqual(store.createFolder(named: "exam 1")?.id, exam.id, "the case does not make another list")
+    XCTAssertEqual(store.folders.count, 1)
+    let long = try XCTUnwrap(store.createFolder(named: String(repeating: "a", count: 100)))
+    XCTAssertEqual(long.name.count, HistoryStore.folderNameLimit)
   }
 
   func testRenamingAList() throws {
     let store = HistoryStore(fileURL: nil)
-    let first = try XCTUnwrap(store.createList(named: "Lab"))
-    let second = try XCTUnwrap(store.createList(named: "Exam"))
-    XCTAssertTrue(store.renameList(first.id, to: "Lab 3"))
-    XCTAssertEqual(store.list(first.id)?.name, "Lab 3")
-    XCTAssertFalse(store.renameList(first.id, to: "EXAM"), "another list has this name")
-    XCTAssertFalse(store.renameList(first.id, to: " "))
-    XCTAssertFalse(store.renameList(UUID(), to: "Nobody"))
-    XCTAssertEqual(store.list(first.id)?.name, "Lab 3")
-    XCTAssertEqual(store.list(second.id)?.name, "Exam")
+    let first = try XCTUnwrap(store.createFolder(named: "Lab"))
+    let second = try XCTUnwrap(store.createFolder(named: "Exam"))
+    XCTAssertTrue(store.renameFolder(first.id, to: "Lab 3"))
+    XCTAssertEqual(store.folder(first.id)?.name, "Lab 3")
+    XCTAssertFalse(store.renameFolder(first.id, to: "EXAM"), "another list has this name")
+    XCTAssertFalse(store.renameFolder(first.id, to: " "))
+    XCTAssertFalse(store.renameFolder(UUID(), to: "Nobody"))
+    XCTAssertEqual(store.folder(first.id)?.name, "Lab 3")
+    XCTAssertEqual(store.folder(second.id)?.name, "Exam")
   }
 
-  func testPuttingAProblemInAListSavesItAndDeletingTheListKeepsTheProblem() throws {
+  func testDeletingAFolderMovesItsProblemsToTempAndSavesThem() throws {
     let store = sampleStore()
-    let list = try XCTUnwrap(store.createList(named: "Exam 1"))
+    let list = try XCTUnwrap(store.createFolder(named: "Exam 1"))
     let target = try entry(store, "x^2-5x+6=0")
     XCTAssertFalse(target.isSaved)
     store.assign(target.id, to: list.id)
-    XCTAssertTrue(try entry(store, "x^2-5x+6=0").isSaved)
+    XCTAssertFalse(try entry(store, "x^2-5x+6=0").isSaved, "a folder is not a star")
     XCTAssertEqual(store.count(in: list.id), 1)
     store.assign(target.id, to: UUID())  // a list that does not exist changes nothing
-    XCTAssertEqual(try entry(store, "x^2-5x+6=0").listID, list.id)
+    XCTAssertEqual(try entry(store, "x^2-5x+6=0").folderID, list.id)
 
-    store.deleteList(list.id)
+    store.deleteFolder(list.id)
     let kept = try entry(store, "x^2-5x+6=0")
-    XCTAssertNil(kept.listID)
+    XCTAssertNil(kept.folderID)
     XCTAssertTrue(kept.isSaved, "it stays saved")
-    XCTAssertTrue(store.lists.isEmpty)
+    XCTAssertTrue(store.folders.isEmpty)
   }
 
-  func testTakingAProblemOutOfItsListKeepsItSaved() throws {
+  func testTakingAProblemOutOfItsFolderSavesIt() throws {
     let store = sampleStore()
-    let list = try XCTUnwrap(store.createList(named: "Exam 1"))
+    let list = try XCTUnwrap(store.createFolder(named: "Exam 1"))
     let target = try entry(store, "2+3")
     store.assign(target.id, to: list.id)
     store.assign(target.id, to: nil)
     let after = try entry(store, "2+3")
-    XCTAssertNil(after.listID)
+    XCTAssertNil(after.folderID)
     XCTAssertTrue(after.isSaved)
   }
 
@@ -255,9 +255,9 @@ final class HistoryOrganisationTests: XCTestCase {
     store.setNote("anything", of: UUID())  // no such problem: nothing happens
   }
 
-  func testProblemsInAListSurviveTheLimitAndClearing() throws {
+  func testProblemsInAFolderSurviveTheLimitAndClearing() throws {
     let store = HistoryStore(fileURL: nil, limit: 2)
-    let list = try XCTUnwrap(store.createList(named: "Exam 1"))
+    let list = try XCTUnwrap(store.createFolder(named: "Exam 1"))
     record(store, "1+1", exact: "2", at: 1)
     store.assign(try entry(store, "1+1").id, to: list.id)
     for n in 2...6 { record(store, "\(n)+\(n)", exact: "\(2 * n)", at: Double(n)) }
@@ -265,12 +265,12 @@ final class HistoryOrganisationTests: XCTestCase {
     XCTAssertEqual(store.entries.map(\.text), ["6+6", "5+5", "1+1"])
     store.clear()
     XCTAssertEqual(store.entries.map(\.text), ["1+1"])
-    XCTAssertEqual(store.lists.count, 1, "the list stays")
+    XCTAssertEqual(store.folders.count, 1, "the list stays")
   }
 
   func testRecordingAProblemAgainKeepsItsNoteListAndStar() throws {
     let store = HistoryStore(fileURL: nil)
-    let list = try XCTUnwrap(store.createList(named: "Exam 1"))
+    let list = try XCTUnwrap(store.createFolder(named: "Exam 1"))
     record(store, "3+3", exact: "6", at: 1)
     let id = try entry(store, "3+3").id
     store.assign(id, to: list.id)
@@ -279,10 +279,92 @@ final class HistoryOrganisationTests: XCTestCase {
     XCTAssertEqual(store.entries.count, 1)
     let again = try entry(store, "3+3")
     XCTAssertEqual(again.id, id)
-    XCTAssertEqual(again.listID, list.id)
+    XCTAssertEqual(again.folderID, list.id)
     XCTAssertEqual(again.note, "careful")
-    XCTAssertTrue(again.isSaved)
+    XCTAssertFalse(again.isSaved)
     XCTAssertEqual(again.date, Date(timeIntervalSince1970: 99))
+  }
+
+  // MARK: Working in a folder
+
+  private func record(_ store: HistoryStore, _ problem: String, into folder: HistoryFolder?, at seconds: Double) {
+    store.record(
+      lines: lines(problem), exact: [], decimal: nil, folder: folder?.id, date: Date(timeIntervalSince1970: seconds))
+  }
+
+  private func places(_ store: HistoryStore) -> [String] {
+    store.entries.map { "\($0.text) \(store.folder($0.folderID)?.name ?? "temp")" }
+  }
+
+  func testWorkingInAFolderPutsProblemsThereAndMovesThemOutOfTemp() throws {
+    let store = HistoryStore(fileURL: nil)
+    let lab = try XCTUnwrap(store.createFolder(named: "Lab"))
+    record(store, "1+1", into: nil, at: 1)
+    record(store, "2+2", into: lab, at: 2)
+    record(store, "1+1", into: lab, at: 3)
+    XCTAssertEqual(places(store), ["1+1 Lab", "2+2 Lab"])
+  }
+
+  func testAProblemInAnotherFolderStaysThereAndTheCurrentOneGetsItsOwn() throws {
+    let store = HistoryStore(fileURL: nil)
+    let lab = try XCTUnwrap(store.createFolder(named: "Lab"))
+    let exam = try XCTUnwrap(store.createFolder(named: "Exam"))
+    record(store, "1+1", into: exam, at: 1)
+    record(store, "1+1", into: lab, at: 2)
+    XCTAssertEqual(places(store), ["1+1 Lab", "1+1 Exam"])
+    XCTAssertNotEqual(store.entries[0].id, store.entries[1].id)
+    record(store, "1+1", into: exam, at: 3)
+    XCTAssertEqual(places(store), ["1+1 Exam", "1+1 Lab"])
+  }
+
+  func testWorkingInTempTakesNothingOutOfAFolder() throws {
+    let store = HistoryStore(fileURL: nil)
+    let lab = try XCTUnwrap(store.createFolder(named: "Lab"))
+    record(store, "1+1", into: lab, at: 1)
+    record(store, "3+3", into: nil, at: 2)
+    record(store, "1+1", into: nil, at: 3)
+    XCTAssertEqual(places(store), ["1+1 Lab", "3+3 temp"])
+  }
+
+  func testAFolderThatIsGoneCountsAsTemp() throws {
+    let store = HistoryStore(fileURL: nil)
+    let lab = try XCTUnwrap(store.createFolder(named: "Lab"))
+    store.deleteFolder(lab.id)
+    record(store, "1+1", into: lab, at: 1)
+    XCTAssertEqual(places(store), ["1+1 temp"])
+  }
+
+  func testTheTempFilterShowsWhatIsInNoFolder() throws {
+    let store = HistoryStore(fileURL: nil)
+    let lab = try XCTUnwrap(store.createFolder(named: "Lab"))
+    record(store, "1+1", into: lab, at: 1)
+    record(store, "3+3", into: nil, at: 2)
+    XCTAssertEqual(store.entries(matching: HistoryFilter(folder: .temp)).map(\.text), ["3+3"])
+    XCTAssertEqual(store.entries(matching: HistoryFilter(folder: .folder(lab.id))).map(\.text), ["1+1"])
+    XCTAssertTrue(HistoryFilter(folder: .temp).isActive)
+  }
+
+  func testAnImportKeepsTheSameProblemInTwoFoldersAsTwo() throws {
+    let source = HistoryStore(fileURL: nil)
+    let lab = try XCTUnwrap(source.createFolder(named: "Lab"))
+    let exam = try XCTUnwrap(source.createFolder(named: "Exam"))
+    record(source, "1+1", into: lab, at: 1)
+    record(source, "1+1", into: exam, at: 2)
+    let target = HistoryStore(fileURL: nil)
+    try target.importBackup(try source.exportBackup())
+    XCTAssertEqual(places(target), ["1+1 Exam", "1+1 Lab"])
+    try target.importBackup(try source.exportBackup())
+    XCTAssertEqual(target.entries.count, 2)
+  }
+
+  func testTheFileStillCallsFoldersLists() throws {
+    let store = sampleStore()
+    let lab = try XCTUnwrap(store.createFolder(named: "Lab"))
+    store.assign(try entry(store, "2+3").id, to: lab.id)
+    let text = try XCTUnwrap(String(data: store.exportBackup(), encoding: .utf8))
+    XCTAssertTrue(text.contains("\"lists\" : ["))
+    XCTAssertTrue(text.contains("\"listID\" : \""))
+    XCTAssertFalse(text.contains("folder"), "an older version reads the same keys")
   }
 
   // MARK: Searching and filtering
@@ -352,7 +434,7 @@ final class HistoryOrganisationTests: XCTestCase {
     // The problem and its answer (`2+3` and `5`), the answer and the note, the note and the list.
     let id = try entry(store, "2+3").id
     store.setNote("7", of: id)
-    let list = try XCTUnwrap(store.createList(named: "Exam 1"))
+    let list = try XCTUnwrap(store.createFolder(named: "Exam 1"))
     store.assign(id, to: list.id)
     XCTAssertEqual(texts(store, HistoryFilter(text: "35")), [], "problem and answer")
     XCTAssertEqual(texts(store, HistoryFilter(text: "57")), [], "answer and note")
@@ -372,7 +454,7 @@ final class HistoryOrganisationTests: XCTestCase {
     XCTAssertEqual(store.entries(matching: HistoryFilter(text: "x-y=1")).count, 1)
   }
 
-  func testKindSavedAndListNarrowTheHistoryAndCombine() throws {
+  func testKindSavedAndFolderNarrowTheHistoryAndCombine() throws {
     let store = sampleStore()
     XCTAssertEqual(texts(store, HistoryFilter(kind: .calculus)), ["int(x^2,x)"])
     XCTAssertEqual(texts(store, HistoryFilter(kind: .graph)), ["sin(x)"])
@@ -386,12 +468,12 @@ final class HistoryOrganisationTests: XCTestCase {
     XCTAssertEqual(texts(store, HistoryFilter(text: "sin")), ["sin(x)", "sin(30°)"])
     XCTAssertEqual(texts(store, HistoryFilter(text: "sin", kind: .functions)), ["sin(30°)"])
 
-    let list = try XCTUnwrap(store.createList(named: "Exam 1"))
+    let list = try XCTUnwrap(store.createFolder(named: "Exam 1"))
     store.assign(try entry(store, "x^2-5x+6=0").id, to: list.id)
-    XCTAssertEqual(texts(store, HistoryFilter(listID: list.id)), ["x^2-5x+6=0"])
+    XCTAssertEqual(texts(store, HistoryFilter(folder: .folder(list.id))), ["x^2-5x+6=0"])
     XCTAssertEqual(texts(store, HistoryFilter(text: "exam")), ["x^2-5x+6=0"], "the name of the list is searched")
-    XCTAssertEqual(texts(store, HistoryFilter(kind: .algebra, listID: list.id)), ["x^2-5x+6=0"])
-    XCTAssertEqual(texts(store, HistoryFilter(kind: .calculus, listID: list.id)), [])
+    XCTAssertEqual(texts(store, HistoryFilter(kind: .algebra, folder: .folder(list.id))), ["x^2-5x+6=0"])
+    XCTAssertEqual(texts(store, HistoryFilter(kind: .calculus, folder: .folder(list.id))), [])
   }
 
   func testSearchSeesAChangeToTheNoteAtOnce() throws {
@@ -429,21 +511,21 @@ final class HistoryOrganisationTests: XCTestCase {
 
   func testABackupGoesIntoAnEmptyHistoryAsItWas() throws {
     let source = sampleStore()
-    let list = try XCTUnwrap(source.createList(named: "Exam 1"))
+    let list = try XCTUnwrap(source.createFolder(named: "Exam 1"))
     source.assign(try entry(source, "gcd(12,18)").id, to: list.id)
     source.setNote("careful", of: try entry(source, "gcd(12,18)").id)
     let data = try source.exportBackup()
 
     let target = HistoryStore(fileURL: nil)
     let result = try target.importBackup(data)
-    XCTAssertEqual(result, HistoryImportResult(added: 8, alreadyThere: 0, listsAdded: 1))
+    XCTAssertEqual(result, HistoryImportResult(added: 8, alreadyThere: 0, foldersAdded: 1))
     XCTAssertEqual(target.entries.map(\.text), source.entries.map(\.text))
     XCTAssertEqual(target.entries.map(\.date), source.entries.map(\.date))
-    XCTAssertEqual(target.lists.map(\.name), ["Exam 1"])
+    XCTAssertEqual(target.folders.map(\.name), ["Exam 1"])
     let imported = try entry(target, "gcd(12,18)")
     XCTAssertEqual(imported.note, "careful")
-    XCTAssertEqual(target.list(imported.listID)?.name, "Exam 1")
-    XCTAssertTrue(imported.isSaved)
+    XCTAssertEqual(target.folder(imported.folderID)?.name, "Exam 1")
+    XCTAssertFalse(imported.isSaved)
   }
 
   func testAnExportIsReadableJSONThatNamesItsVersion() throws {
@@ -456,7 +538,7 @@ final class HistoryOrganisationTests: XCTestCase {
     let incoming = HistoryStore(fileURL: nil)
     record(incoming, "1+1", exact: "2", at: 500)  // also here, later than here
     record(incoming, "9+9", exact: "18", at: 50)  // only there
-    let theirs = try XCTUnwrap(incoming.createList(named: "exam 1"))
+    let theirs = try XCTUnwrap(incoming.createFolder(named: "exam 1"))
     incoming.assign(try entry(incoming, "1+1").id, to: theirs.id)
     incoming.setNote("their note", of: try entry(incoming, "1+1").id)
     incoming.toggleSaved(try entry(incoming, "9+9").id)
@@ -464,27 +546,27 @@ final class HistoryOrganisationTests: XCTestCase {
     let store = HistoryStore(fileURL: nil)
     record(store, "1+1", exact: "2", at: 100)
     record(store, "4+4", exact: "8", at: 200)  // only here
-    let mine = try XCTUnwrap(store.createList(named: "Exam 1"))  // the same name, in another case
+    let mine = try XCTUnwrap(store.createFolder(named: "Exam 1"))  // the same name, in another case
     store.setNote("my note", of: try entry(store, "4+4").id)
     let hereBefore = try entry(store, "1+1")
 
     let result = try store.importBackup(try incoming.exportBackup())
-    XCTAssertEqual(result, HistoryImportResult(added: 1, alreadyThere: 1, listsAdded: 0))
+    XCTAssertEqual(result, HistoryImportResult(added: 1, alreadyThere: 1, foldersAdded: 0))
     XCTAssertEqual(store.entries.map(\.text), ["1+1", "4+4", "9+9"], "newest first, nothing removed")
-    XCTAssertEqual(store.lists.map(\.id), [mine.id], "a list is matched by its name")
+    XCTAssertEqual(store.folders.map(\.id), [mine.id], "a list is matched by its name")
 
     let merged = try entry(store, "1+1")
     XCTAssertEqual(merged.id, hereBefore.id, "the problem that was here keeps its identity")
     XCTAssertEqual(merged.date, Date(timeIntervalSince1970: 500), "the later date")
     XCTAssertEqual(merged.note, "their note", "this history had no note, so the incoming one is taken")
-    XCTAssertEqual(merged.listID, mine.id)
-    XCTAssertTrue(merged.isSaved, "being in a list saves it")
+    XCTAssertEqual(merged.folderID, mine.id)
+    XCTAssertFalse(merged.isSaved, "neither side had starred it")
     XCTAssertEqual(try entry(store, "4+4").note, "my note")
     XCTAssertTrue(try entry(store, "9+9").isSaved)
 
     // The same file again changes nothing that matters.
     let again = try store.importBackup(try incoming.exportBackup())
-    XCTAssertEqual(again, HistoryImportResult(added: 0, alreadyThere: 2, listsAdded: 0))
+    XCTAssertEqual(again, HistoryImportResult(added: 0, alreadyThere: 2, foldersAdded: 0))
     XCTAssertEqual(store.entries.count, 3)
   }
 
@@ -502,13 +584,13 @@ final class HistoryOrganisationTests: XCTestCase {
   func testAnImportNewListsAreMadeAndCounted() throws {
     let incoming = HistoryStore(fileURL: nil)
     record(incoming, "1+1", exact: "2", at: 10)
-    let lab = try XCTUnwrap(incoming.createList(named: "Lab"))
+    let lab = try XCTUnwrap(incoming.createFolder(named: "Lab"))
     incoming.assign(try entry(incoming, "1+1").id, to: lab.id)
-    _ = incoming.createList(named: "Empty")
+    _ = incoming.createFolder(named: "Empty")
     let store = HistoryStore(fileURL: nil)
     let result = try store.importBackup(try incoming.exportBackup())
-    XCTAssertEqual(result.listsAdded, 2)
-    XCTAssertEqual(Set(store.lists.map(\.name)), ["Lab", "Empty"])
+    XCTAssertEqual(result.foldersAdded, 2)
+    XCTAssertEqual(Set(store.folders.map(\.name)), ["Lab", "Empty"])
   }
 
   func testAVersion1FileCanBeImported() throws {
@@ -517,7 +599,7 @@ final class HistoryOrganisationTests: XCTestCase {
     encoder.dateEncodingStrategy = .iso8601
     let store = HistoryStore(fileURL: nil)
     let result = try store.importBackup(try encoder.encode(old))
-    XCTAssertEqual(result, HistoryImportResult(added: 1, alreadyThere: 0, listsAdded: 0))
+    XCTAssertEqual(result, HistoryImportResult(added: 1, alreadyThere: 0, foldersAdded: 0))
     XCTAssertEqual(store.entries[0].kind, .arithmetic)
   }
 
@@ -537,7 +619,7 @@ final class HistoryOrganisationTests: XCTestCase {
       XCTAssertEqual($0 as? HistoryImportError, .tooLarge)
     }
     XCTAssertEqual(store.entries, before)
-    XCTAssertTrue(store.lists.isEmpty)
+    XCTAssertTrue(store.folders.isEmpty)
   }
 
   func testAnImportDoesNotPushTheHistoryPastItsLimit() throws {

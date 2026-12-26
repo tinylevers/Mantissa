@@ -122,10 +122,10 @@ final class SpokenMathTests: XCTestCase {
     var noted = entry("2+3", exact: "5")
     noted.note = "check the sign"
     XCTAssertEqual(
-      SpokenMath.text(of: noted, listName: "Exam 1"), "2 plus 3 equals 5. note: check the sign. list: Exam 1")
+      SpokenMath.text(of: noted, folderName: "Exam 1"), "2 plus 3 equals 5. note: check the sign. folder: Exam 1")
     XCTAssertEqual(SpokenMath.text(of: noted), "2 plus 3 equals 5. note: check the sign")
     Localizer.bundle = AppLanguage.japanese.bundle
     XCTAssertEqual(
-      SpokenMath.text(of: noted, listName: "試験1"), "2 プラス 3 イコール 5. メモ: check the sign. リスト: 試験1")
+      SpokenMath.text(of: noted, folderName: "試験1"), "2 プラス 3 イコール 5. メモ: check the sign. フォルダ: 試験1")
   }
 }

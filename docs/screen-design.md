@@ -18,7 +18,7 @@ simple as it is.
 
 ```text
 ┌──────────────────────────────────┐
-│ RAD                       ⟲  ⚙  │  top bar: angle unit (tap to switch), history, settings
+│ RAD  STANDARD  ▢ temp    ⟲  ⚙  │  top bar: angle unit, keyboard mode, folder to save into, history, settings
 ├──────────────────────────────────┤
 │ 2x + 3 = 5                    ⊗  │  input: typeset, one equation to a line; clear button
 │ ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ │
@@ -26,7 +26,7 @@ simple as it is.
 │ │ x = 1                        │ │  the answer, live, on a soft card
 │ └──────────────────────────────┘ │  (or "This isn't a complete problem yet.")
 ├──────────────────────────────────┤
-│ abc   ←    →    ↵   AC   ⌫      │  letters, cursor, new line, clear all, delete
+│ abc  ↶  ←   →   ↵   AC   ⌫      │  letters, undo, cursor, new line, clear all, delete
 │ [ Basic | Functions | Trig | Calculus | Matrix ]   the pages of the keyboard
 │ (□)  >    7  8  9  ÷             │
 │ □/□  √□   4  5  6  ×             │  six columns, four rows
@@ -40,6 +40,10 @@ simple as it is.
   and follows the cursor. An empty slot is a dotted box and the cursor is a thin line in the accent colour. A clear button appears when there is input; tap the formula to put
   the cursor there. Functions are typed as a name with a slot in parentheses (`atan(□)`, `cosh(□)`); a derivative is `d/dx`
   stacked over the slot.
+- **Undo** (↶) takes back the last change to the formula, one key at a time, a cleared formula or one replaced from the
+  history included; holding it offers Redo, and ⌘Z and ⇧⌘Z do the same on a hardware keyboard. Moving the cursor is not a step.
+- **The folder** beside the keyboard mode is where what is worked out is saved (temp unless one is chosen; tinted while it is
+  a folder). Its menu chooses, makes and manages folders.
 - **The answer is live.** It updates as the input becomes complete: `2x + 3 = 5` shows `x = 1`; `5 ≠ 1` shows `True`. A system is
   one equation per line (the `↵` key). An equation with several letters is solved for one of them, and a row of letters above
   the answer solves it for another.
@@ -62,8 +66,8 @@ simple as it is.
 
 ## The other screens
 
-- **History**: opened from the clock in the top bar. Earlier problems with their answers, newest first, grouped by day; the
-  star keeps a problem; tapping one puts it back in the calculator.
+- **History**: opened from the clock in the top bar, on the folder being worked in. Earlier problems with their answers, newest
+  first, grouped by day; the star keeps a problem; tapping one puts it back in the calculator.
 - **Graph**: shown under the answer when the input is a function of x, or an equation or inequality in x and y. It marks roots,
   extrema, intercepts and crossings (tap one to read it); tapping a curve reads its coordinates and holding then dragging
   follows it; it pans and zooms, and opens full screen.

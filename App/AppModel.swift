@@ -80,8 +80,12 @@ final class AppModel {
   private(set) var editor = MathEditor()
   private(set) var outcome = Outcome.empty
   let history: HistoryStore
-  var showsHistory = false
+  var showsHistory = false {
+    didSet { if showsHistory { flushRecording() } }
+  }
   var showsSettings = false
+  /// Whether a text field has the keyboard, so that Undo and Redo are left to it.
+  var textInputIsActive = false
   /// The graph of what is typed, when it is a function of x.
   private(set) var graph: GraphModel?
   var settings = CalculatorSettings() {
@@ -119,6 +123,39 @@ final class AppModel {
 
   private let storage: SettingsStorage
 
+  private var chosenFolder: HistoryFolder.ID?
+
+  /// The folder that what is worked out goes into; `nil` is temp. A folder that has been removed counts as temp.
+  var currentFolderID: HistoryFolder.ID? {
+    get { history.folder(chosenFolder)?.id }
+    set {
+      // What is waiting was worked out in the folder chosen until now.
+      flushRecording()
+      chosenFolder = newValue
+      storage.folder = newValue
+    }
+  }
+
+  /// What the formula was before each change to it, newest last; and what Undo took back, for Redo.
+  private var undoStack: [MathEditor] = []
+  private var redoStack: [MathEditor] = []
+  private static let undoLimit = 100
+  var canUndo: Bool { !undoStack.isEmpty }
+  var canRedo: Bool { !redoStack.isEmpty }
+
+  /// A problem and its answer, as the history keeps them.
+  private struct Recording: Equatable {
+    var lines: [[MathNode]]
+    var exact: [MathNode]
+    var decimal: [MathNode]?
+  }
+
+  /// What waits to be written to the history, and what was written last.
+  private var pendingRecording: Recording?
+  private var lastRecording: Recording?
+  /// The text of a problem put back from the history: looking at it again does not record it again.
+  private var reopenedText: String?
+
   /// The letter an equation with several is solved for, when the user has chosen one; `nil` for the one picked by default.
   private(set) var solveFor: String?
 
@@ -133,6 +170,7 @@ final class AppModel {
     decimalDigits = storage.decimalDigits
     language = storage.language
     keyboardMode = storage.keyboardMode
+    chosenFolder = storage.folder
     var calculator = CalculatorSettings()
     calculator.angleUnit = storage.angleUnit
     settings = calculator
@@ -154,31 +192,69 @@ final class AppModel {
 
   /// Puts an earlier problem back into the calculator.
   func open(_ entry: HistoryEntry) {
+    flushRecording()
+    let previous = editor
     editor = MathEditor(lines: entry.lines)
     solveFor = nil
+    edited(from: previous)
+    reopenedText = entry.text
     refresh()
   }
 
   func press(_ action: KeyAction) {
-    feedback.impactOccurred()
-    perform(action)
-    refresh()
+    press([action])
   }
 
   func press(_ actions: [KeyAction]) {
     feedback.impactOccurred()
+    let previous = editor
     for action in actions { perform(action) }
-    refresh()
+    if edited(from: previous) { refresh() }
   }
 
   /// Puts the cursor where the user tapped the formula.
   func moveCursor(to cursor: MathCursor) {
-    if editor.moveCursor(to: cursor) { refresh() }
+    _ = editor.moveCursor(to: cursor)
   }
 
   func clearAll() {
+    flushRecording()
+    let previous = editor
     editor.clear()
     solveFor = nil
+    if edited(from: previous) { refresh() }
+  }
+
+  // MARK: Undo
+
+  /// Notes what a change did to the formula, so that it can be taken back; `false` when only the cursor moved.
+  @discardableResult
+  private func edited(from previous: MathEditor) -> Bool {
+    guard editor.lines != previous.lines else { return false }
+    undoStack.append(previous)
+    if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
+    redoStack = []
+    reopenedText = nil
+    return true
+  }
+
+  func undo() {
+    guard let previous = undoStack.popLast() else { return }
+    redoStack.append(editor)
+    restore(previous)
+  }
+
+  func redo() {
+    guard let next = redoStack.popLast() else { return }
+    undoStack.append(editor)
+    restore(next)
+  }
+
+  private func restore(_ state: MathEditor) {
+    editor = state
+    solveFor = nil
+    reopenedText = nil
+    feedback.impactOccurred()
     refresh()
   }
 
@@ -196,9 +272,10 @@ final class AppModel {
 
   /// Puts the formula on the pasteboard at the cursor, typeset, when it reads as one.
   func paste() {
+    let previous = editor
     guard let text = UIPasteboard.general.string, editor.paste(text) else { return }
     feedback.impactOccurred()
-    refresh()
+    if edited(from: previous) { refresh() }
   }
 
   /// What is typed, as text, one line for each equation.
@@ -246,9 +323,11 @@ final class AppModel {
     guard case .answer(let answer) = outcome else { return }
     let nodes = answer.exact.isEmpty ? (answer.forms.first?.nodes ?? []) : answer.exact
     guard !nodes.isEmpty else { return }
+    flushRecording()
+    let previous = editor
     editor = MathEditor(lines: [nodes])
     feedback.impactOccurred()
-    refresh()
+    if edited(from: previous) { refresh() }
   }
 
   private func perform(_ action: KeyAction) {
@@ -283,10 +362,12 @@ final class AppModel {
   private func refresh() {
     evaluation?.cancel()
     recording?.cancel()
+    pendingRecording = nil
     let text = editor.text
     guard !text.isEmpty else {
       outcome = .empty
       graph = nil
+      lastRecording = nil
       return
     }
     let calculator = Calculator(settings: settings)
@@ -344,11 +425,23 @@ final class AppModel {
     default:
       return
     }
-    let lines = editor.lines
+    let waiting = Recording(lines: editor.lines, exact: exact, decimal: decimal)
+    guard waiting != lastRecording, editor.text != reopenedText else { return }
+    pendingRecording = waiting
     recording = Task {
       try? await Task.sleep(for: .seconds(1.2))
-      if !Task.isCancelled { history.record(lines: lines, exact: exact, decimal: decimal) }
+      if !Task.isCancelled { flushRecording() }
     }
+  }
+
+  /// Writes what is waiting to go into the history now: before what is on the screen is replaced, when the folder changes
+  /// or the history is opened, and when the app is left. Without this a problem cleared within the moment was never kept.
+  func flushRecording() {
+    guard let waiting = pendingRecording else { return }
+    recording?.cancel()
+    pendingRecording = nil
+    lastRecording = waiting
+    history.record(lines: waiting.lines, exact: waiting.exact, decimal: waiting.decimal, folder: currentFolderID)
   }
 
   nonisolated static func outcome(

@@ -222,17 +222,6 @@
         }
       }
     },
-    "Saved problems are kept.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存した問題は残ります．"
-          }
-        }
-      }
-    },
     "Save": {
       "extractionState": "manual",
       "localizations": {
@@ -3335,17 +3324,6 @@
         }
       }
     },
-    "Lists…": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リスト…"
-          }
-        }
-      }
-    },
     "Share these problems": {
       "extractionState": "manual",
       "localizations": {
@@ -3452,28 +3430,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "すべての種類"
-          }
-        }
-      }
-    },
-    "All lists": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべてのリスト"
-          }
-        }
-      }
-    },
-    "List": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リスト"
           }
         }
       }
@@ -3588,28 +3544,6 @@
         }
       }
     },
-    "No list": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リストなし"
-          }
-        }
-      }
-    },
-    "New list…": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しいリスト…"
-          }
-        }
-      }
-    },
     "Keep": {
       "extractionState": "manual",
       "localizations": {
@@ -3617,28 +3551,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存"
-          }
-        }
-      }
-    },
-    "A problem in a list stays saved.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リストに入れた問題は，保存済みのまま残ります．"
-          }
-        }
-      }
-    },
-    "New list": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しいリスト"
           }
         }
       }
@@ -3687,50 +3599,6 @@
         }
       }
     },
-    "Lists": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リスト"
-          }
-        }
-      }
-    },
-    "Delete list": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リストを削除"
-          }
-        }
-      }
-    },
-    "Put a saved problem in a list from its Edit screen. Removing a list keeps its problems, saved.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存した問題は，その編集画面からリストに入れられます．リストを削除しても，問題は保存済みのまま残ります．"
-          }
-        }
-      }
-    },
-    "Rename list": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リストの名前を変更"
-          }
-        }
-      }
-    },
     "Rename": {
       "extractionState": "manual",
       "localizations": {
@@ -3738,28 +3606,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "名前を変更"
-          }
-        }
-      }
-    },
-    "Delete this list?": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このリストを削除しますか？"
-          }
-        }
-      }
-    },
-    "Its problems stay, saved.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リストの中の問題は，保存済みのまま残ります．"
           }
         }
       }
@@ -3775,13 +3621,244 @@
         }
       }
     },
-    "list: %@": {
+    "Folders…": {
       "extractionState": "manual",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "リスト: %@"
+            "value": "フォルダ…"
+          }
+        }
+      }
+    },
+    "All folders": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのフォルダ"
+          }
+        }
+      }
+    },
+    "Folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダ"
+          }
+        }
+      }
+    },
+    "temp": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "temp"
+          }
+        }
+      }
+    },
+    "New folder…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいフォルダ…"
+          }
+        }
+      }
+    },
+    "A problem in a folder is kept, like a saved one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダに入れた問題は，保存済みと同じように残ります．"
+          }
+        }
+      }
+    },
+    "New folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいフォルダ"
+          }
+        }
+      }
+    },
+    "Folders": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダ"
+          }
+        }
+      }
+    },
+    "Delete folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを削除"
+          }
+        }
+      }
+    },
+    "Choose where to save with the folder button above the formula. Removing a folder moves its problems to temp and saves them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存先は，式の上のフォルダボタンで選びます．フォルダを削除すると，中の問題は temp に移り，保存済みになります．"
+          }
+        }
+      }
+    },
+    "Rename folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダの名前を変更"
+          }
+        }
+      }
+    },
+    "Delete this folder?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このフォルダを削除しますか？"
+          }
+        }
+      }
+    },
+    "Its problems stay, saved, in temp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中の問題は，保存済みとして temp に残ります．"
+          }
+        }
+      }
+    },
+    "folder: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダ: %@"
+          }
+        }
+      }
+    },
+    "Saved problems and folders are kept.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存した問題とフォルダの中の問題は残ります．"
+          }
+        }
+      }
+    },
+    "Save into": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存先"
+          }
+        }
+      }
+    },
+    "Manage folders…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを管理…"
+          }
+        }
+      }
+    },
+    "Nothing in this folder yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このフォルダはまだ空です"
+          }
+        }
+      }
+    },
+    "Problems you work out while this folder is chosen are kept here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このフォルダを選んでいる間に計算した問題が，ここに残ります．"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元に戻す"
+          }
+        }
+      }
+    },
+    "Redo": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "やり直す"
+          }
+        }
+      }
+    },
+    "Copy as LaTeX": {
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LaTeX でコピー"
           }
         }
       }

@@ -156,8 +156,8 @@ final class ScreenTourTests: XCTestCase {
 
     app.buttons["More"].tap()
     try record(app, "27-history-menu")
-    let lists = app.buttons["Lists…"]
-    if lists.waitForExistence(timeout: 3) { lists.tap() }
-    try record(app, "28-history-lists")
+    let folders = app.buttons["Folders…"]
+    if folders.waitForExistence(timeout: 3) { folders.tap() }
+    try record(app, "28-history-folders")
   }
 }

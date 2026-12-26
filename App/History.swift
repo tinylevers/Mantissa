@@ -16,8 +16,14 @@ struct HistoryEntry: Codable, Identifiable, Equatable {
   var kind: HistoryKind?
   /// One line of the person's own words about it.
   var note: String?
-  /// The list it is kept in, if any. A problem in a list is saved, and is never dropped to make room either.
-  var listID: HistoryList.ID?
+  /// The folder it is kept in; `nil` is temp. A problem in a folder is kept like a saved one.
+  var folderID: HistoryFolder.ID?
+
+  /// Folders were called lists up to 1.2, and the file still calls them that.
+  enum CodingKeys: String, CodingKey {
+    case id, date, lines, exact, decimal, isSaved, kind, note
+    case folderID = "listID"
+  }
 
   /// The problem as the parser reads it, which is also how two entries are told to be the same.
   var text: String { MathEditor(lines: lines).text }
@@ -30,7 +36,7 @@ struct HistoryEntry: Codable, Identifiable, Equatable {
 @MainActor @Observable
 final class HistoryStore {
   private(set) var entries: [HistoryEntry] = []
-  private(set) var lists: [HistoryList] = []
+  private(set) var folders: [HistoryFolder] = []
 
   /// What search looks in, by entry, until something changes: one string for each field (see `searchFields(of:)`).
   @ObservationIgnored private var searchTexts: [HistoryEntry.ID: [String]] = [:]
@@ -62,19 +68,33 @@ final class HistoryStore {
 
   // MARK: Changing the history
 
-  /// Remembers a solved problem, newest first. The same problem typed again moves to the top instead of repeating, and keeps its
-  /// star, its note and its list.
-  func record(lines: [[MathNode]], exact: [MathNode], decimal: [MathNode]?, date: Date = Date()) {
+  /// Remembers a solved problem in `folder` (`nil` for temp), newest first.
+  ///
+  /// The same problem again moves to the top instead of repeating, keeping its star and its note. In temp that is the problem
+  /// wherever it already is, so that nothing is taken out of a folder by working in temp. In a folder it is the copy in that
+  /// folder, or else the one in temp, which moves in; a copy in another folder stays where it is.
+  func record(
+    lines: [[MathNode]], exact: [MathNode], decimal: [MathNode]?, folder: HistoryFolder.ID? = nil, date: Date = Date()
+  ) {
+    let folder = self.folder(folder)?.id
     let text = MathEditor(lines: lines).text
     var entry = HistoryEntry(date: date, lines: lines, exact: exact, decimal: decimal)
     entry.kind = HistoryKind.of(text: text, isGraphOnly: entry.isGraphOnly)
-    if let index = entries.firstIndex(where: { $0.text == text }) {
-      entry.id = entries[index].id
-      entry.isSaved = entries[index].isSaved
-      entry.note = entries[index].note
-      entry.listID = entries[index].listID
-      entries.remove(at: index)
+    let index =
+      if let folder {
+        entries.firstIndex { $0.folderID == folder && $0.text == text }
+          ?? entries.firstIndex { $0.folderID == nil && $0.text == text }
+      } else {
+        entries.firstIndex { $0.text == text }
+      }
+    if let index {
+      let earlier = entries.remove(at: index)
+      entry.id = earlier.id
+      entry.isSaved = earlier.isSaved
+      entry.note = earlier.note
+      entry.folderID = earlier.folderID
     }
+    if let folder { entry.folderID = folder }
     entries.insert(entry, at: 0)
     trim()
     changed()
@@ -91,29 +111,29 @@ final class HistoryStore {
     changed()
   }
 
-  /// Removes everything except the saved problems, or those too when `keepingSaved` is false. A list that is left with
-  /// nothing stays, empty.
+  /// Removes everything except the saved problems and those in folders, or those too when `keepingSaved` is false. A folder
+  /// that is left with nothing stays, empty.
   func clear(keepingSaved: Bool = true) {
-    entries = keepingSaved ? entries.filter(\.isSaved) : []
+    entries = keepingSaved ? entries.filter { $0.isSaved || $0.folderID != nil } : []
     changed()
   }
 
-  /// Drops the oldest problems that are neither saved nor in a list once there are more than `limit` of them.
+  /// Drops the oldest problems that are neither saved nor in a folder once there are more than `limit` of them.
   private func trim() {
     var unsaved = 0
     entries = entries.filter { entry in
-      if entry.isSaved || entry.listID != nil { return true }
+      if entry.isSaved || entry.folderID != nil { return true }
       unsaved += 1
       return unsaved <= limit
     }
   }
 
-  // MARK: Notes and lists
+  // MARK: Notes and folders
 
   /// The longest note, in characters.
   static let noteLimit = 200
-  /// The longest name of a list, in characters.
-  static let listNameLimit = 60
+  /// The longest name of a folder, in characters.
+  static let folderNameLimit = 60
 
   /// Sets the note of a problem to `note`, trimmed and cut to `noteLimit`; no text takes the note away.
   func setNote(_ note: String?, of id: HistoryEntry.ID) {
@@ -122,50 +142,56 @@ final class HistoryStore {
     changed()
   }
 
-  /// Puts a problem in a list, which also saves it, or takes it out of its list with `nil` (it stays saved).
-  func assign(_ id: HistoryEntry.ID, to listID: HistoryList.ID?) {
+  /// Moves a problem to a folder, or to temp with `nil`. One taken out of a folder is saved, so that the move cannot cost it
+  /// its place in the history.
+  func assign(_ id: HistoryEntry.ID, to folderID: HistoryFolder.ID?) {
     guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
-    if let listID {
-      guard lists.contains(where: { $0.id == listID }) else { return }
+    if let folderID {
+      guard folder(folderID) != nil else { return }
+    } else if entries[index].folderID != nil {
       entries[index].isSaved = true
     }
-    entries[index].listID = listID
+    entries[index].folderID = folderID
     changed()
   }
 
-  /// Makes a list, or returns the one that already has this name (the case does not count). `nil` if the name is empty.
+  /// Makes a folder, or returns the one that already has this name (the case does not count). `nil` if the name is empty.
   @discardableResult
-  func createList(named name: String) -> HistoryList? {
-    guard let name = Self.cleaned(name, limit: Self.listNameLimit) else { return nil }
-    if let existing = lists.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) { return existing }
-    let list = HistoryList(name: name)
-    lists.append(list)
+  func createFolder(named name: String) -> HistoryFolder? {
+    guard let name = Self.cleaned(name, limit: Self.folderNameLimit) else { return nil }
+    if let existing = folders.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) { return existing }
+    let folder = HistoryFolder(name: name)
+    folders.append(folder)
     changed()
-    return list
+    return folder
   }
 
-  /// Renames a list; the same name as another list, or no name, changes nothing and gives `false`.
+  /// Renames a folder; the same name as another one, or no name, changes nothing and gives `false`.
   @discardableResult
-  func renameList(_ id: HistoryList.ID, to name: String) -> Bool {
-    guard let index = lists.firstIndex(where: { $0.id == id }), let name = Self.cleaned(name, limit: Self.listNameLimit)
+  func renameFolder(_ id: HistoryFolder.ID, to name: String) -> Bool {
+    guard let index = folders.firstIndex(where: { $0.id == id }),
+      let name = Self.cleaned(name, limit: Self.folderNameLimit)
     else { return false }
-    if lists.contains(where: { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame }) { return false }
-    lists[index].name = name
+    if folders.contains(where: { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame }) { return false }
+    folders[index].name = name
     changed()
     return true
   }
 
-  /// Removes a list. Its problems stay, saved, with no list.
-  func deleteList(_ id: HistoryList.ID) {
-    lists.removeAll { $0.id == id }
-    for index in entries.indices where entries[index].listID == id { entries[index].listID = nil }
+  /// Removes a folder. Its problems go to temp, saved.
+  func deleteFolder(_ id: HistoryFolder.ID) {
+    folders.removeAll { $0.id == id }
+    for index in entries.indices where entries[index].folderID == id {
+      entries[index].folderID = nil
+      entries[index].isSaved = true
+    }
     changed()
   }
 
-  func list(_ id: HistoryList.ID?) -> HistoryList? { id.flatMap { id in lists.first { $0.id == id } } }
+  func folder(_ id: HistoryFolder.ID?) -> HistoryFolder? { id.flatMap { id in folders.first { $0.id == id } } }
 
-  /// The count of problems in each list.
-  func count(in list: HistoryList.ID) -> Int { entries.filter { $0.listID == list }.count }
+  /// The count of problems in each folder.
+  func count(in folder: HistoryFolder.ID) -> Int { entries.filter { $0.folderID == folder }.count }
 
   /// `text` without the whitespace around it and cut to `limit` characters; `nil` if nothing is left.
   static func cleaned(_ text: String?, limit: Int) -> String? {
@@ -183,7 +209,11 @@ final class HistoryStore {
     return entries.filter { entry in
       if filter.savedOnly && !entry.isSaved { return false }
       if let kind = filter.kind, entry.kind != kind { return false }
-      if let listID = filter.listID, entry.listID != listID { return false }
+      switch filter.folder {
+      case .all: break
+      case .temp: if entry.folderID != nil { return false }
+      case .folder(let id): if entry.folderID != id { return false }
+      }
       if terms.isEmpty { return true }
       let fields = searchFields(of: entry)
       // Each word has to be found in a field; a word is never found across the end of one field and the start of the next.
@@ -192,7 +222,7 @@ final class HistoryStore {
   }
 
   /// What search looks in, each field on its own and normalised: the problem line by line, in two forms, the answers, the
-  /// note and the name of the list.
+  /// note and the name of the folder.
   ///
   /// The problem is looked at as it is shown (`xx − 5 = 0`, what a person reads on the screen and searches for) and as the
   /// parser reads it (`x*x−5=0`, with a sign between letters), so that both find it. The fields are not joined into one
@@ -207,7 +237,7 @@ final class HistoryStore {
     parts.append(entry.exact.plainText)
     if let decimal = entry.decimal { parts.append(decimal.plainText) }
     if let note = entry.note { parts.append(note) }
-    if let name = list(entry.listID)?.name { parts.append(name) }
+    if let name = folder(entry.folderID)?.name { parts.append(name) }
     let fields = parts.map(HistorySearch.normalized).filter { !$0.isEmpty }
     searchTexts[entry.id] = fields
     return fields
@@ -226,7 +256,7 @@ final class HistoryStore {
     switch HistoryFile.read(data) {
     case .current(let file):
       entries = file.entries
-      lists = file.lists
+      folders = file.folders
     case .legacy(let old):
       entries = old
       legacyData = data
@@ -238,14 +268,14 @@ final class HistoryStore {
     repair()
   }
 
-  /// Gives a problem that has no kind its kind, and takes a list that is gone out of the problems that named it.
+  /// Gives a problem that has no kind its kind, and takes a folder that is gone out of the problems that named it.
   private func repair() {
-    let ids = Set(lists.map(\.id))
+    let ids = Set(folders.map(\.id))
     for index in entries.indices {
       if entries[index].kind == nil {
         entries[index].kind = HistoryKind.of(text: entries[index].text, isGraphOnly: entries[index].isGraphOnly)
       }
-      if let listID = entries[index].listID, !ids.contains(listID) { entries[index].listID = nil }
+      if let folderID = entries[index].folderID, !ids.contains(folderID) { entries[index].folderID = nil }
     }
   }
 
@@ -268,40 +298,41 @@ final class HistoryStore {
       if !FileManager.default.fileExists(atPath: copy.path) { try? legacyData.write(to: copy, options: .atomic) }
       self.legacyData = nil
     }
-    guard let data = try? HistoryFile(entries: entries, lists: lists).encoded() else { return }
+    guard let data = try? HistoryFile(entries: entries, folders: folders).encoded() else { return }
     try? data.write(to: fileURL, options: .atomic)
   }
 
   // MARK: Backup
 
-  /// The whole history, lists and notes included, as one file that `importBackup` reads.
-  func exportBackup() throws -> Data { try HistoryFile(entries: entries, lists: lists).encoded(pretty: true) }
+  /// The whole history, folders and notes included, as one file that `importBackup` reads.
+  func exportBackup() throws -> Data { try HistoryFile(entries: entries, folders: folders).encoded(pretty: true) }
 
   /// Adds what is in a file made by `exportBackup` (or by version 1 of the app) to the history. A problem that is already there,
-  /// by its text, stays as it is, with the later date, a star it has in either, and the note and the list of whichever has one
-  /// (this history's first). A list is matched by its name, and made when there is none. Nothing is removed.
+  /// by its text in the same folder (or with one of the two in temp), stays as it is, with the later date, a star it has in
+  /// either, and the note and the folder of whichever has one (this history's first). A folder is matched by its name, and
+  /// made when there is none. Nothing is removed.
   @discardableResult
   func importBackup(_ data: Data) throws(HistoryImportError) -> HistoryImportResult {
     if data.count > HistoryFile.sizeLimit { throw .tooLarge }
     let incoming: HistoryFile
     switch HistoryFile.read(data) {
     case .current(let file): incoming = file
-    case .legacy(let old): incoming = HistoryFile(entries: old, lists: [])
+    case .legacy(let old): incoming = HistoryFile(entries: old, folders: [])
     case .newer: throw .newerVersion
     case .unreadable: throw .notAHistory
     }
     if incoming.entries.count > HistoryFile.entryLimit { throw .tooLarge }
 
     var result = HistoryImportResult()
-    var listIDs: [HistoryList.ID: HistoryList.ID] = [:]
-    for list in incoming.lists {
-      guard let name = Self.cleaned(list.name, limit: Self.listNameLimit) else { continue }
-      if let existing = lists.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
-        listIDs[list.id] = existing.id
+    var folderIDs: [HistoryFolder.ID: HistoryFolder.ID] = [:]
+    for folder in incoming.folders {
+      guard let name = Self.cleaned(folder.name, limit: Self.folderNameLimit) else { continue }
+      if let existing = folders.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+        folderIDs[folder.id] = existing.id
       } else {
-        lists.append(HistoryList(name: name))
-        listIDs[list.id] = lists[lists.count - 1].id
-        result.listsAdded += 1
+        folders.append(HistoryFolder(name: name))
+        folderIDs[folder.id] = folders[folders.count - 1].id
+        result.foldersAdded += 1
       }
     }
 
@@ -309,14 +340,16 @@ final class HistoryStore {
     let known = Set(entries.map(\.id))
     for var entry in incoming.entries {
       entry.note = Self.cleaned(entry.note, limit: Self.noteLimit)
-      entry.listID = entry.listID.flatMap { listIDs[$0] }
-      if entry.listID != nil { entry.isSaved = true }
+      entry.folderID = entry.folderID.flatMap { folderIDs[$0] }
       let text = entry.text
-      if let index = entries.firstIndex(where: { $0.text == text }) {
+      let index =
+        entries.firstIndex { $0.folderID == entry.folderID && $0.text == text }
+        ?? entries.firstIndex { ($0.folderID == nil || entry.folderID == nil) && $0.text == text }
+      if let index {
         entries[index].date = max(entries[index].date, entry.date)
         entries[index].isSaved = entries[index].isSaved || entry.isSaved
         entries[index].note = entries[index].note ?? entry.note
-        entries[index].listID = entries[index].listID ?? entry.listID
+        entries[index].folderID = entries[index].folderID ?? entry.folderID
         result.alreadyThere += 1
       } else {
         if known.contains(entry.id) || addedIDs.contains(entry.id) { entry.id = UUID() }

@@ -47,7 +47,7 @@ private struct HistoryScreen: View {
   @AppStorage("historyGrouping") private var groupingName = HistoryGrouping.day.rawValue
   @State private var filter = HistoryFilter()
   @State private var editing: EditTarget?
-  @State private var showsLists = false
+  @State private var showsFolders = false
   @State private var confirmsClearing = false
   @State private var showsExporter = false
   @State private var backup = HistoryBackupDocument(data: Data())
@@ -62,12 +62,17 @@ private struct HistoryScreen: View {
     Group {
       if isColumn { column } else { sheet }
     }
+    .onAppear { showCurrentFolder() }
+    .onChange(of: model.currentFolderID) { showCurrentFolder() }
+    .onChange(of: store.folders) {
+      if let id = filter.folder.folderID, store.folder(id) == nil { filter.folder = .all }
+    }
     .sheet(item: $editing) { target in HistoryEntryEditor(entryID: target.id) }
-    .sheet(isPresented: $showsLists) { HistoryListsView() }
+    .sheet(isPresented: $showsFolders) { FoldersView() }
     .confirmationDialog("Clear the history?", isPresented: $confirmsClearing, titleVisibility: .visible) {
       Button("Clear history", role: .destructive) { store.clear() }
     } message: {
-      Text("Saved problems are kept.")
+      Text("Saved problems and folders are kept.")
     }
     .fileExporter(
       isPresented: $showsExporter, document: backup, contentType: .json, defaultFilename: "Mantissa history"
@@ -93,6 +98,11 @@ private struct HistoryScreen: View {
   }
 
   // MARK: The two shells
+
+  /// The history opens on the folder that is being worked in; temp shows everything.
+  private func showCurrentFolder() {
+    filter.folder = model.currentFolderID.map(FolderFilter.folder) ?? .all
+  }
 
   private var sheet: some View {
     NavigationStack {
@@ -137,7 +147,7 @@ private struct HistoryScreen: View {
 
   // MARK: The menu
 
-  /// Grouping, the lists, sharing, and the backup file.
+  /// Grouping, the folders, sharing, and the backup file.
   private var menu: some View {
     Menu {
       // A submenu that says what it is and what is chosen: the two words alone did not say what they were for.
@@ -145,7 +155,7 @@ private struct HistoryScreen: View {
         ForEach(HistoryGrouping.allCases) { Text($0.title).tag($0.rawValue) }
       }
       .pickerStyle(.menu)
-      Button("Lists…", systemImage: "folder") { showsLists = true }
+      Button("Folders…", systemImage: "folder") { showsFolders = true }
       ShareLink(item: shareText, subject: Text("Mantissa history")) {
         Label("Share these problems", systemImage: "square.and.arrow.up")
       }
@@ -162,9 +172,9 @@ private struct HistoryScreen: View {
     .accessibilityLabel("More")
   }
 
-  /// The problems that are shown, as text, under the name of the list when the history is narrowed to one.
+  /// The problems that are shown, as text, under the name of the folder when the history is narrowed to one.
   private var shareText: String {
-    let title = store.list(filter.listID)?.name ?? Localizer.string("Mantissa history")
+    let title = store.folder(filter.folder.folderID)?.name ?? Localizer.string("Mantissa history")
     return store.shareText(of: visible, title: title)
   }
 
@@ -226,6 +236,10 @@ private struct HistoryScreen: View {
     if store.entries.isEmpty {
       ContentUnavailableView(
         "No history yet", systemImage: "clock", description: Text("Problems you work out show up here."))
+    } else if case .folder = filter.folder, filter == HistoryFilter(folder: filter.folder) {
+      ContentUnavailableView(
+        "Nothing in this folder yet", systemImage: "folder",
+        description: Text("Problems you work out while this folder is chosen are kept here."))
     } else if filter == HistoryFilter(savedOnly: true) {
       ContentUnavailableView(
         "Nothing saved yet", systemImage: "star", description: Text("Tap the star on a problem to keep it here."))
@@ -260,7 +274,7 @@ private struct HistoryFilterBar: View {
         HStack(spacing: 8) {
           savedChip
           kindChip
-          listChip
+          folderChip
         }
         .padding(.horizontal, 16)
       }
@@ -342,27 +356,33 @@ private struct HistoryFilterBar: View {
     .accessibilityValue(filter.kind.map { Text($0.title) } ?? Text("All kinds"))
   }
 
-  private var listChip: some View {
+  /// What the folder filter is set to, in words.
+  private var folderFilterName: Text {
+    switch filter.folder {
+    case .all: return Text("All folders")
+    case .temp: return Text("temp")
+    case .folder(let id): return Text(verbatim: store.folder(id)?.name ?? "")
+    }
+  }
+
+  private var folderChip: some View {
     Menu {
-      Picker("List", selection: $filter.listID) {
-        Text("All lists").tag(HistoryList.ID?.none)
-        ForEach(store.lists) { list in
-          Text(verbatim: "\(list.name)  \(store.count(in: list.id))").tag(HistoryList.ID?.some(list.id))
+      Picker("Folder", selection: $filter.folder) {
+        Text("All folders").tag(FolderFilter.all)
+        Text("temp").tag(FolderFilter.temp)
+        ForEach(store.folders) { folder in
+          Text(verbatim: "\(folder.name)  \(store.count(in: folder.id))").tag(FolderFilter.folder(folder.id))
         }
       }
     } label: {
-      FilterChip(isOn: filter.listID != nil) {
+      FilterChip(isOn: filter.folder != .all) {
         Image(systemName: "folder")
-        if let name = store.list(filter.listID)?.name {
-          Text(verbatim: name)
-        } else {
-          Text("All lists")
-        }
+        folderFilterName
         Image(systemName: "chevron.down").font(.caption2)
       }
     }
-    .accessibilityLabel("List")
-    .accessibilityValue(store.list(filter.listID).map { Text(verbatim: $0.name) } ?? Text("All lists"))
+    .accessibilityLabel("Folder")
+    .accessibilityValue(folderFilterName)
   }
 }
 
@@ -488,7 +508,7 @@ private struct HistoryRow: View {
   let entry: HistoryEntry
 
   var body: some View {
-    let listName = model.history.list(entry.listID)?.name
+    let folderName = model.history.folder(entry.folderID)?.name
     HStack(alignment: .top, spacing: 12) {
       VStack(alignment: .leading, spacing: 6) {
         ForEach(Array(entry.lines.enumerated()), id: \.offset) { _, line in
@@ -515,16 +535,16 @@ private struct HistoryRow: View {
         if let note = entry.note {
           Text(verbatim: note).font(.footnote).foregroundStyle(Color.supporting).lineLimit(3)
         }
-        if let listName {
-          Label(title: { Text(verbatim: listName) }, icon: { Image(systemName: "folder") })
+        if let folderName {
+          Label(title: { Text(verbatim: folderName) }, icon: { Image(systemName: "folder") })
             .font(.footnote)
             .foregroundStyle(Color.supporting)
             .lineLimit(1)
         }
       }
-      // What was typed, what it came to, the note and the list are read as one sentence; the star is its own control beside it.
+      // What was typed, what it came to, the note and the folder are read as one sentence; the star is its own control beside it.
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(SpokenMath.text(of: entry, listName: listName))
+      .accessibilityLabel(SpokenMath.text(of: entry, folderName: folderName))
       Spacer(minLength: 0)
       Button {
         model.history.toggleSaved(entry.id)
@@ -548,15 +568,15 @@ private struct HistoryRow: View {
 
 // MARK: Editing one problem
 
-/// A problem on its own: its note, its list, whether it is saved, sharing it, and deleting it.
+/// A problem on its own: its note, its folder, whether it is saved, sharing it, and deleting it.
 private struct HistoryEntryEditor: View {
   let entryID: HistoryEntry.ID
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @State private var note = ""
   @State private var loaded = false
-  @State private var newListName = ""
-  @State private var asksForList = false
+  @State private var newFolderName = ""
+  @State private var asksForFolder = false
   @State private var confirmsDeleting = false
 
   private var store: HistoryStore { model.history }
@@ -589,7 +609,7 @@ private struct HistoryEntryEditor: View {
           ScrollView(.horizontal, showsIndicators: false) { MathLine(nodes: line, size: 20) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(SpokenMath.text(of: entry, listName: nil))
+        .accessibilityLabel(SpokenMath.text(of: entry, folderName: nil))
       }
 
       Section {
@@ -604,20 +624,19 @@ private struct HistoryEntryEditor: View {
       }
 
       Section {
-        Picker("List", selection: Binding(get: { entry.listID }, set: { store.assign(entryID, to: $0) })) {
-          Text("No list").tag(HistoryList.ID?.none)
-          ForEach(store.lists) { Text(verbatim: $0.name).tag(HistoryList.ID?.some($0.id)) }
+        Picker("Folder", selection: Binding(get: { entry.folderID }, set: { store.assign(entryID, to: $0) })) {
+          Text("temp").tag(HistoryFolder.ID?.none)
+          ForEach(store.folders) { Text(verbatim: $0.name).tag(HistoryFolder.ID?.some($0.id)) }
         }
-        Button("New list…", systemImage: "folder.badge.plus") {
-          newListName = ""
-          asksForList = true
+        Button("New folder…", systemImage: "folder.badge.plus") {
+          newFolderName = ""
+          asksForFolder = true
         }
         Toggle("Saved", isOn: Binding(get: { entry.isSaved }, set: { _ in store.toggleSaved(entryID) }))
-          .disabled(entry.listID != nil)
       } header: {
         Text("Keep").foregroundStyle(Color.supporting)
       } footer: {
-        Text("A problem in a list stays saved.").foregroundStyle(Color.supporting)
+        Text("A problem in a folder is kept, like a saved one.").foregroundStyle(Color.supporting)
       }
 
       Section {
@@ -625,10 +644,10 @@ private struct HistoryEntryEditor: View {
         Button("Delete", systemImage: "trash", role: .destructive) { confirmsDeleting = true }
       }
     }
-    .alert("New list", isPresented: $asksForList) {
-      TextField("Name", text: $newListName)
+    .alert("New folder", isPresented: $asksForFolder) {
+      TextField("Name", text: $newFolderName)
       Button("Create") {
-        if let list = store.createList(named: newListName) { store.assign(entryID, to: list.id) }
+        if let folder = store.createFolder(named: newFolderName) { store.assign(entryID, to: folder.id) }
       }
       Button("Cancel", role: .cancel) {}
     }
@@ -652,21 +671,21 @@ private struct HistoryEntryEditor: View {
   }
 }
 
-// MARK: The lists
+// MARK: The folders
 
-/// The lists: making, renaming and removing them.
-private struct HistoryListsView: View {
+/// The folders: making, renaming and removing them.
+struct FoldersView: View {
   /// What the text field of the alert is for.
   private enum Dialog: Equatable {
-    case newList
-    case rename(HistoryList.ID)
+    case newFolder
+    case rename(HistoryFolder.ID)
   }
 
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @State private var name = ""
   @State private var dialog: Dialog?
-  @State private var deleting: HistoryList?
+  @State private var deleting: HistoryFolder?
 
   private var store: HistoryStore { model.history }
 
@@ -674,15 +693,15 @@ private struct HistoryListsView: View {
     NavigationStack {
       Form {
         Section {
-          ForEach(store.lists) { list in
+          ForEach(store.folders) { folder in
             Button {
-              name = list.name
-              dialog = .rename(list.id)
+              name = folder.name
+              dialog = .rename(folder.id)
             } label: {
               HStack {
-                Label(title: { Text(verbatim: list.name) }, icon: { Image(systemName: "folder") })
+                Label(title: { Text(verbatim: folder.name) }, icon: { Image(systemName: "folder") })
                 Spacer()
-                Text(verbatim: "\(store.count(in: list.id))").foregroundStyle(Color.supporting)
+                Text(verbatim: "\(store.count(in: folder.id))").foregroundStyle(Color.supporting)
               }
               .frame(minHeight: 44)
               .contentShape(Rectangle())
@@ -690,49 +709,51 @@ private struct HistoryListsView: View {
             .buttonStyle(.plain)
             .swipeActions(edge: .trailing) {
               Button(role: .destructive) {
-                deleting = list
+                deleting = folder
               } label: {
-                Label("Delete list", systemImage: "trash")
+                Label("Delete folder", systemImage: "trash")
               }
             }
           }
-          Button("New list…", systemImage: "folder.badge.plus") {
+          Button("New folder…", systemImage: "folder.badge.plus") {
             name = ""
-            dialog = .newList
+            dialog = .newFolder
           }
         } footer: {
-          Text("Put a saved problem in a list from its Edit screen. Removing a list keeps its problems, saved.")
-            .foregroundStyle(Color.supporting)
+          Text(
+            "Choose where to save with the folder button above the formula. Removing a folder moves its problems to temp and saves them."
+          )
+          .foregroundStyle(Color.supporting)
         }
       }
-      .navigationTitle(Localizer.string("Lists"))
+      .navigationTitle(Localizer.string("Folders"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }
       .alert(
-        dialog == .newList ? "New list" : "Rename list",
+        dialog == .newFolder ? "New folder" : "Rename folder",
         isPresented: Binding(get: { dialog != nil }, set: { if !$0 { dialog = nil } })
       ) {
         TextField("Name", text: $name)
-        Button(dialog == .newList ? "Create" : "Rename") { commit() }
+        Button(dialog == .newFolder ? "Create" : "Rename") { commit() }
         Button("Cancel", role: .cancel) {}
       }
       .confirmationDialog(
-        "Delete this list?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+        "Delete this folder?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
         titleVisibility: .visible
       ) {
-        Button("Delete list", role: .destructive) { if let deleting { store.deleteList(deleting.id) } }
+        Button("Delete folder", role: .destructive) { if let deleting { store.deleteFolder(deleting.id) } }
       } message: {
-        Text("Its problems stay, saved.")
+        Text("Its problems stay, saved, in temp.")
       }
     }
   }
 
   private func commit() {
     switch dialog {
-    case .newList: store.createList(named: name)
-    case .rename(let id): store.renameList(id, to: name)
+    case .newFolder: store.createFolder(named: name)
+    case .rename(let id): store.renameFolder(id, to: name)
     case nil: break
     }
   }
