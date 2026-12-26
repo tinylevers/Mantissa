@@ -215,66 +215,80 @@ struct CalculatorScreen: View {
     }
   }
 
-  /// The angle unit (tap to switch), the keyboard's mode (a menu), the folder (a menu) and Settings.
+  /// Whether the bar is too narrow for the folder beside the rest: larger text on a narrow window.
+  private var barHasTwoRows: Bool { window.kind == .compact && textSize >= .xxLarge }
+
+  /// The angle unit (tap to switch), the keyboard's mode (a menu), the folder (a menu), History and Settings. With larger
+  /// text the folder has a row of its own, so that no name is cut to a letter and no icon drawn over another.
   private var topBar: some View {
-    ZStack {
+    VStack(alignment: .leading, spacing: 0) {
       HStack {
+        angleChip.layoutPriority(1)
+        modeChip.layoutPriority(1)
+        if !barHasTwoRows { folderChip }
+        Spacer(minLength: 0)
+        barButtons.layoutPriority(1)
+      }
+      if barHasTwoRows { folderChip }
+    }
+    .padding(.leading, showsHistoryColumn ? 20 : 20 + controlsInset)
+    .padding(.trailing, 9.3)
+    .frame(minHeight: 48)
+  }
+
+  private var angleChip: some View {
+    Button {
+      model.angleUnit = model.angleUnit == .radians ? .degrees : .radians
+    } label: {
+      Text(model.angleUnit == .radians ? "RAD" : "DEG")
+        .scaledFont(size: 13, weight: .semibold)
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Color.accentColor.opacity(0.14), in: Capsule())
+        .foregroundStyle(Color.accentText)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Angle unit")
+  }
+
+  /// History and Settings. Each icon has a 44 pt target; the icons are drawn where they were (their centres 44 pt apart, the
+  /// last 31.3 pt from the edge).
+  private var barButtons: some View {
+    HStack(spacing: -0.4) {
+      if !showsHistoryColumn {
         Button {
-          model.angleUnit = model.angleUnit == .radians ? .degrees : .radians
+          model.showsHistory = true
         } label: {
-          Text(model.angleUnit == .radians ? "RAD" : "DEG")
-            .scaledFont(size: 13, weight: .semibold)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Color.accentColor.opacity(0.14), in: Capsule())
-            .foregroundStyle(Color.accentText)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+          Image(systemName: "clock").scaledFont(size: 18).foregroundStyle(.primary)
+            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Angle unit")
-        modeChip
-        folderChip
-        Spacer(minLength: 0)
-        // Each icon has a 44 pt target; the icons are drawn where they were (their centres 44 pt apart, the last 31.3 pt from the edge).
-        HStack(spacing: -0.4) {
-          if !showsHistoryColumn {
-            Button {
-              model.showsHistory = true
-            } label: {
-              Image(systemName: "clock").scaledFont(size: 18).foregroundStyle(.primary)
-                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("History")
-            .popover(isPresented: presented(\.showsHistory, inCompactWindow: false), arrowEdge: .top) {
-              HistoryView()
-                // At the accessibility text sizes the history needs more height to show a row or two.
-                .frame(minWidth: 380, idealWidth: 420, minHeight: 480, idealHeight: usesLargeText ? 900 : 620)
-                .presentationCompactAdaptation(.sheet)
-            }
-          }
-          Button {
-            model.showsSettings = true
-          } label: {
-            Image(systemName: "gearshape").scaledFont(size: 18).foregroundStyle(.primary)
-              .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("Settings")
-          .popover(isPresented: presented(\.showsSettings, inCompactWindow: false), arrowEdge: .top) {
-            SettingsView()
-              .frame(minWidth: 380, idealWidth: 420, minHeight: 480, idealHeight: 600)
-              .presentationCompactAdaptation(.sheet)
-          }
+        .accessibilityLabel("History")
+        .popover(isPresented: presented(\.showsHistory, inCompactWindow: false), arrowEdge: .top) {
+          HistoryView()
+            // At the accessibility text sizes the history needs more height to show a row or two.
+            .frame(minWidth: 380, idealWidth: 420, minHeight: 480, idealHeight: usesLargeText ? 900 : 620)
+            .presentationCompactAdaptation(.sheet)
         }
       }
-      .padding(.leading, showsHistoryColumn ? 20 : 20 + controlsInset)
-      .padding(.trailing, 9.3)
+      Button {
+        model.showsSettings = true
+      } label: {
+        Image(systemName: "gearshape").scaledFont(size: 18).foregroundStyle(.primary)
+          .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("Settings")
+      .popover(isPresented: presented(\.showsSettings, inCompactWindow: false), arrowEdge: .top) {
+        SettingsView()
+          .frame(minWidth: 380, idealWidth: 420, minHeight: 480, idealHeight: 600)
+          .presentationCompactAdaptation(.sheet)
+      }
     }
-    .frame(height: 48)
   }
 }
 
