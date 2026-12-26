@@ -170,20 +170,12 @@ struct CalculatorScreen: View {
     let folder = model.history.folder(model.currentFolderID)
     let name = folder.map { Text(verbatim: $0.name) } ?? Text("temp")
     return Menu {
-      // The heading says what choosing one does.
+      // The heading says what choosing one does. A picker in a menu drops the heading of its section, so these are toggles.
       Section("Save into") {
-        Picker(
-          "Save into",
-          selection: Binding(get: { model.currentFolderID }, set: { model.currentFolderID = $0 })
-        ) {
-          Label("temp", systemImage: "clock").tag(HistoryFolder.ID?.none)
-          ForEach(model.history.folders) { folder in
-            Label(title: { Text(verbatim: folder.name) }, icon: { Image(systemName: "folder") })
-              .tag(HistoryFolder.ID?.some(folder.id))
-          }
+        folderChoice(nil, Text("temp"), icon: "clock")
+        ForEach(model.history.folders) { folder in
+          folderChoice(folder.id, Text(verbatim: folder.name), icon: "folder")
         }
-        .pickerStyle(.inline)
-        .labelsHidden()
       }
       Button("New folder…", systemImage: "folder.badge.plus") {
         newFolderName = ""
@@ -206,6 +198,13 @@ struct CalculatorScreen: View {
     }
     .accessibilityLabel("Save into")
     .accessibilityValue(name)
+  }
+
+  /// One choice of the folder menu, ticked when it is the one being saved into.
+  private func folderChoice(_ id: HistoryFolder.ID?, _ name: Text, icon: String) -> some View {
+    Toggle(isOn: Binding(get: { model.currentFolderID == id }, set: { _ in model.currentFolderID = id })) {
+      Label(title: { name }, icon: { Image(systemName: icon) })
+    }
   }
 
   /// The angle unit (tap to switch), the keyboard's mode (a menu), the folder (a menu) and Settings.
