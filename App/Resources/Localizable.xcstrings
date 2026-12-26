@@ -3884,6 +3884,61 @@
           }
         }
       }
+    },
+    "Arguments": {
+      "comment": "Spoken before the order of a function's arguments, shown under the formula",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引数"
+          }
+        }
+      }
+    },
+    "data": {
+      "comment": "A function's argument, in a line such as quartile(data, k)",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データ"
+          }
+        }
+      }
+    },
+    "table": {
+      "comment": "A function's argument, in a line such as linreg(table)",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表"
+          }
+        }
+      }
+    },
+    "degree": {
+      "comment": "The degree of a polynomial, in a line such as polyreg(table, degree)",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次数"
+          }
+        }
+      }
+    },
+    "base": {
+      "comment": "The base of a logarithm, in a line such as log(x, base)",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "底"
+          }
+        }
+      }
     }
   }
 }

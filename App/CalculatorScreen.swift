@@ -372,8 +372,15 @@ private struct InputView: View {
   @State private var spots: [CaretSpot] = []
 
   var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      formula
+      if let hint = model.editor.argumentHint { ArgumentHintLine(hint: hint) }
+    }
+  }
+
+  private var formula: some View {
     let editor = model.editor
-    HStack(alignment: .top) {
+    return HStack(alignment: .top) {
       VStack(alignment: .leading, spacing: 10) {
         ForEach(Array(editor.lines.enumerated()), id: \.offset) { index, line in
           // Short formulas sit at the left; a long one scrolls sideways, starts scrolled to its end and follows the cursor.
@@ -448,6 +455,44 @@ private struct InputView: View {
   private func cursorState(in editor: MathEditor, line: Int) -> CursorState? {
     guard editor.cursor.line == line else { return nil }
     return CursorState(path: editor.cursor.path[...], offset: editor.cursor.offset)
+  }
+}
+
+/// The order of a function's arguments, with the one being typed picked out: `normalcdf(x, μ, σ)`.
+private struct ArgumentHintLine: View {
+  @Environment(\.window) private var window
+  let hint: ArgumentHint
+
+  var body: some View {
+    Text(signature)
+      .scaledFont(size: 14 * window.contentScale)
+      .foregroundStyle(Color.supporting)
+      .accessibilityLabel("Arguments")
+      .accessibilityValue(Text(verbatim: String(signature.characters)))
+  }
+
+  private var signature: AttributedString {
+    var text = AttributedString(hint.function + "(")
+    for (index, parameter) in hint.parameters.enumerated() {
+      if index > 0 { text += AttributedString(", ") }
+      var name = AttributedString(Self.name(of: parameter))
+      if index == hint.current {
+        name.inlinePresentationIntent = .stronglyEmphasized
+        name.foregroundColor = Color.accentText
+      }
+      text += name
+    }
+    return text + AttributedString(")")
+  }
+
+  private static func name(of parameter: ArgumentHint.Parameter) -> String {
+    switch parameter {
+    case .letter(let letter): return letter
+    case .data: return Localizer.string("data")
+    case .table: return Localizer.string("table")
+    case .degree: return Localizer.string("degree")
+    case .base: return Localizer.string("base")
+    }
   }
 }
 

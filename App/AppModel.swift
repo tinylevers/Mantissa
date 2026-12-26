@@ -155,6 +155,13 @@ final class AppModel {
   private var lastRecording: Recording?
   /// The text of a problem put back from the history: looking at it again does not record it again.
   private var reopenedText: String?
+  /// The entry the last recording made, which the next one replaces if the formula has only been typed on.
+  private var replaceable: HistoryEntry.ID?
+  private var lastEdit = Date.distantPast
+  /// After this long without a change, what was on the screen counts as finished and stays in the history.
+  private static let typingPause: TimeInterval = 30
+  /// The time, which a test sets.
+  var now: () -> Date = Date.init
 
   /// The letter an equation with several is solved for, when the user has chosen one; `nil` for the one picked by default.
   private(set) var solveFor: String?
@@ -198,6 +205,7 @@ final class AppModel {
     solveFor = nil
     edited(from: previous)
     reopenedText = entry.text
+    replaceable = nil
     refresh()
   }
 
@@ -235,6 +243,8 @@ final class AppModel {
     if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
     redoStack = []
     reopenedText = nil
+    if now().timeIntervalSince(lastEdit) > Self.typingPause { replaceable = nil }
+    lastEdit = now()
     return true
   }
 
@@ -342,7 +352,10 @@ final class AppModel {
     let previous = editor
     editor = MathEditor(lines: [nodes])
     feedback.impactOccurred()
-    if edited(from: previous) { refresh() }
+    if edited(from: previous) {
+      replaceable = nil
+      refresh()
+    }
   }
 
   private func perform(_ action: KeyAction) {
@@ -383,6 +396,7 @@ final class AppModel {
       outcome = .empty
       graph = nil
       lastRecording = nil
+      replaceable = nil
       return
     }
     let calculator = Calculator(settings: settings)
@@ -456,7 +470,9 @@ final class AppModel {
     recording?.cancel()
     pendingRecording = nil
     lastRecording = waiting
-    history.record(lines: waiting.lines, exact: waiting.exact, decimal: waiting.decimal, folder: currentFolderID)
+    replaceable = history.record(
+      lines: waiting.lines, exact: waiting.exact, decimal: waiting.decimal, folder: currentFolderID,
+      replacing: replaceable)
   }
 
   nonisolated static func outcome(

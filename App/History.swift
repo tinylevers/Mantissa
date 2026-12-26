@@ -68,15 +68,26 @@ final class HistoryStore {
 
   // MARK: Changing the history
 
-  /// Remembers a solved problem in `folder` (`nil` for temp), newest first.
+  /// Remembers a solved problem in `folder` (`nil` for temp), newest first, and gives its id when it is a new entry.
+  ///
+  /// `replacing` is the entry made for this formula while it was only half typed: it gives way if it has been typed on and
+  /// nothing has been done to it since (no star, no note, not moved).
   ///
   /// The same problem again moves to the top instead of repeating, keeping its star and its note. In temp that is the problem
   /// wherever it already is, so that nothing is taken out of a folder by working in temp. In a folder it is the copy in that
   /// folder, or else the one in temp, which moves in; a copy in another folder stays where it is.
+  @discardableResult
   func record(
-    lines: [[MathNode]], exact: [MathNode], decimal: [MathNode]?, folder: HistoryFolder.ID? = nil, date: Date = Date()
-  ) {
+    lines: [[MathNode]], exact: [MathNode], decimal: [MathNode]?, folder: HistoryFolder.ID? = nil,
+    replacing: HistoryEntry.ID? = nil, date: Date = Date()
+  ) -> HistoryEntry.ID? {
     let folder = self.folder(folder)?.id
+    if let index = entries.firstIndex(where: { $0.id == replacing }), !entries[index].isSaved,
+      entries[index].note == nil,
+      entries[index].folderID == folder, MathEditor.isTypedOn(entries[index].lines, into: lines)
+    {
+      entries.remove(at: index)
+    }
     let text = MathEditor(lines: lines).text
     var entry = HistoryEntry(date: date, lines: lines, exact: exact, decimal: decimal)
     entry.kind = HistoryKind.of(text: text, isGraphOnly: entry.isGraphOnly)
@@ -98,6 +109,7 @@ final class HistoryStore {
     entries.insert(entry, at: 0)
     trim()
     changed()
+    return index == nil ? entry.id : nil
   }
 
   func toggleSaved(_ id: HistoryEntry.ID) {

@@ -976,6 +976,66 @@ final class AppModelTests: XCTestCase {
     XCTAssertEqual(model.history.entries.map(\.text), ["2+3"])
   }
 
+  /// Types `text` and lets its answer stand long enough to be recorded.
+  private func record(_ model: AppModel, typing text: String) async {
+    type(model, text)
+    await settle(model)
+    model.flushRecording()
+  }
+
+  func testAFormulaTypedOnReplacesWhatWasRecordedHalfway() async {
+    let model = makeModel()
+    await record(model, typing: "8+7")
+    await record(model, typing: "5")
+    XCTAssertEqual(model.history.entries.map(\.text), ["8+75"])
+    await record(model, typing: "+1")
+    XCTAssertEqual(model.history.entries.map(\.text), ["8+75+1"])
+    // Taking something away starts another problem.
+    model.press(.backspace)
+    await record(model, typing: "2")
+    XCTAssertEqual(model.history.entries.map(\.text), ["8+75+2", "8+75+1"])
+  }
+
+  func testWhatWasFinishedStaysInTheHistory() async throws {
+    let model = makeModel()
+    var time = Date(timeIntervalSince1970: 1000)
+    model.now = { time }
+    await record(model, typing: "8+7")
+    time += 31
+    await record(model, typing: "5")
+    XCTAssertEqual(model.history.entries.map(\.text), ["8+75", "8+7"], "after a pause")
+
+    // A starred problem, a problem with a note and one in another folder are not replaced.
+    model.history.toggleSaved(model.history.entries[0].id)
+    await record(model, typing: "1")
+    XCTAssertEqual(model.history.entries.map(\.text), ["8+751", "8+75", "8+7"])
+    model.history.setNote("keep", of: model.history.entries[0].id)
+    await record(model, typing: "2")
+    XCTAssertEqual(model.history.entries.count, 4)
+    let lab = try XCTUnwrap(model.history.createFolder(named: "Lab"))
+    model.currentFolderID = lab.id
+    await record(model, typing: "3")
+    XCTAssertEqual(model.history.entries.count, 5)
+
+    // Cleared and typed again is another problem.
+    model.currentFolderID = nil
+    model.clearAll()
+    await record(model, typing: "1+1")
+    model.clearAll()
+    await record(model, typing: "1+12")
+    XCTAssertEqual(model.history.entries.prefix(2).map(\.text), ["1+12", "1+1"])
+  }
+
+  func testAnEarlierProblemIsNotReplacedByTypingItAgain() async {
+    let model = makeModel()
+    await record(model, typing: "8+7")
+    model.clearAll()
+    // The same as before, so this records nothing new: typing on keeps the earlier one.
+    await record(model, typing: "8+7")
+    await record(model, typing: "5")
+    XCTAssertEqual(model.history.entries.map(\.text), ["8+75", "8+7"])
+  }
+
   func testTheChosenFolderTakesWhatIsWorkedOut() async throws {
     let model = makeModel()
     let lab = try XCTUnwrap(model.history.createFolder(named: "Lab"))
