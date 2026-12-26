@@ -28,7 +28,7 @@ Website: <https://tinylevers.pages.dev/mantissa/>
   <img src="docs/screenshots/ipad-02-matrix.png" width="29%" alt="On an iPad in portrait: the inverse of a 2 by 2 matrix, and the matrix page of keys beside the number pad">
 </p>
 
-> **Status: 1.2.** The calculator, graphs, equations, systems, inequalities, calculus and history work. It
+> **Status: 1.3.** The calculator, graphs, equations, systems, inequalities, calculus and history work. It
 > is on the [App Store](https://apps.apple.com/app/mantissa-graphing-calculator/id6843562997), and each release is also on GitHub (see [Install](#install)). Expect rough edges and answers the
 > solver cannot give yet (it says so rather than guessing).
 
