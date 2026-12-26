@@ -354,6 +354,14 @@ final class AppModel {
   nonisolated static func outcome(
     for text: String, calculator: Calculator, digits: Int, solveFor: String? = nil
   ) -> Outcome {
+    Typesetter.$angleUnit.withValue(calculator.settings.angleUnit) {
+      typesetOutcome(for: text, calculator: calculator, digits: digits, solveFor: solveFor)
+    }
+  }
+
+  nonisolated private static func typesetOutcome(
+    for text: String, calculator: Calculator, digits: Int, solveFor: String?
+  ) -> Outcome {
     do {
       let evaluation: Evaluation
       switch try calculator.compute(text) {
@@ -363,8 +371,11 @@ final class AppModel {
       case .number(let number): evaluation = number
       }
       var exact = Typesetter.nodes(for: evaluation.exact)
-      // An answer that says what was typed (a lone number, `x²`) adds nothing, unless it has other forms to show.
-      let saysWhatWasTyped = exact.parserText == text
+      // An answer that says what was typed (a lone number, `x²`) adds nothing, unless it has other forms to show. In degrees
+      // that includes an argument typed in radians (`sin(πx/2)`), which would otherwise come back as `sin(90x)`.
+      let saysWhatWasTyped =
+        exact.parserText == text
+        || Typesetter.$angleUnit.withValue(.radians) { Typesetter.nodes(for: evaluation.exact).parserText == text }
       // An antiderivative is one of many.
       if evaluation.isAntiderivative { exact += [.symbol("+"), .symbol("C")] }
       // The decimal is shown even when the exact form is what was typed: √2 and 1/3 still have a value to read.

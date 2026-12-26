@@ -1,11 +1,20 @@
 /// Lays an answer out as a formula: stacked fractions, radical signs, raised exponents, a minus sign that is a minus
 /// sign. The result is the same `MathNode` tree the editor works with, so one view draws what you type and what you get.
 ///
-/// `parserText` of what comes out reads back, through the parser, as the expression it was made from.
+/// `parserText` of what comes out reads back, through the parser and in the angle unit it was written for, as the expression
+/// it was made from.
 public enum Typesetter {
+  /// The unit answers are written for. An `Expr` keeps every angle in radians; in degrees it is rewritten before it is laid
+  /// out (see `writtenInDegrees`), so that what is shown reads back as the same thing while the calculator is in degrees.
+  @TaskLocal public static var angleUnit: AngleUnit = .radians
+
   /// The exact expression, typeset.
   public static func nodes(for expression: Expr) -> [MathNode] {
-    typeset(expression).nodes
+    typeset(written(expression)).nodes
+  }
+
+  private static func written(_ expression: Expr) -> Expr {
+    angleUnit == .degrees ? expression.writtenInDegrees() : expression
   }
 
   /// A matrix, its entries typeset.
@@ -84,7 +93,8 @@ public enum Typesetter {
         // A factor to a power is in brackets unless it is a plain symbol; to the first power only a sum or a product is
         // (eˣ(x − 1), not (eˣ)(x − 1)).
         let minimum = factor.power > 1 ? Level.atom : Level.factor
-        var piece = alone ? typeset(factor.base).nodes : typeset(factor.base).wrapped(minimum: minimum)
+        let base = typeset(written(factor.base))
+        var piece = alone ? base.nodes : base.wrapped(minimum: minimum)
         if factor.power > 1 { piece.append(.superscript(digits(BigInt(factor.power)))) }
         nodes += piece
       }

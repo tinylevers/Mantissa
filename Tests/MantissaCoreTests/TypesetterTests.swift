@@ -112,13 +112,14 @@ struct TypesetterTests {
     var failures: [String] = []
     for _ in 0..<sampleCount {
       guard let built = try? builder.build(generator.make(depth: 3)) else { continue }
-      let text = Typesetter.nodes(for: built).parserText
+      if angleUnit == .degrees && built.hasUnwritableAngle { continue }
+      let text = Typesetter.$angleUnit.withValue(angleUnit) { Typesetter.nodes(for: built).parserText }
       do {
         guard case .expression(let syntax) = try Parser.parse(text) else {
           failures.append("\(text) is not an expression")
           continue
         }
-        let again = try Builder(angleUnit: .radians).build(syntax)
+        let again = try builder.build(syntax)
         if again != built { failures.append("\(built) came back as \(again) via \(text)") }
       } catch {
         failures.append("\(built) typeset as \(text), which failed with \(error)")
@@ -127,6 +128,37 @@ struct TypesetterTests {
     }
     #expect(checked > sampleCount / 2)
     #expect(failures.isEmpty, "\(failures.count) failures; first: \(failures.prefix(5))")
+  }
+}
+
+@Suite("Answers in degrees")
+struct DegreeTypesettingTests {
+  private let builder = Builder(angleUnit: .degrees)
+
+  private func build(_ text: String) throws -> Expr {
+    guard case .expression(let syntax) = try Parser.parse(text) else { throw MathError.unsupported }
+    return try builder.build(syntax)
+  }
+
+  @Test(
+    "Trigonometry is written in degrees and reads back as it was",
+    arguments: [
+      ("sin(x)", "sin(x)"), ("cos(2x)+1", "cos(2x) + 1"), ("sin(x+90)", "cos(x)"), ("sin(1)", "sin(1)"),
+      ("asin(x)", "asin(x)"), ("asin(1/3)", "asin(1/3)"), ("2atan(x)+1", "2atan(x) + 1"),
+      ("asin(x)*180/π", "180asin(x)/π"),
+    ])
+  func answers(input: String, expected: String) throws {
+    let built = try build(input)
+    let text = Typesetter.$angleUnit.withValue(.degrees) { Typesetter.nodes(for: built).plainText }
+    #expect(text == expected, "\(input)")
+    #expect(try build(text) == built, "\(text) reads back differently")
+  }
+
+  @Test("A radian antiderivative is converted", arguments: ["int(1/(1+x^2),x)", "int(1/√(1−x^2),x)", "diff(sin(x),x)"])
+  func antiderivatives(input: String) throws {
+    let built = try build(input)
+    let text = Typesetter.$angleUnit.withValue(.degrees) { Typesetter.nodes(for: built).parserText }
+    #expect(try build(text) == built, "\(text) reads back differently")
   }
 }
 
@@ -185,9 +217,10 @@ struct PlainTextTests {
     var failures: [String] = []
     for _ in 0..<350 {
       guard let exact = try? builder.build(generator.make(depth: 4)) else { continue }
-      let text = Typesetter.nodes(for: exact).plainText
+      if angleUnit == .degrees && exact.hasUnwritableAngle { continue }
+      let text = Typesetter.$angleUnit.withValue(angleUnit) { Typesetter.nodes(for: exact).plainText }
       guard case .expression(let syntax)? = try? Parser.parse(text),
-        let again = try? Builder(angleUnit: .radians).build(syntax)
+        let again = try? builder.build(syntax)
       else {
         failures.append("did not read back: \(text) from \(exact)")
         continue

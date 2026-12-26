@@ -121,7 +121,11 @@ How the functions reach their accuracy, so that a change does not quietly lose i
   radians, `cos(30°)` is degrees). `°` after a number means that many degrees in whatever unit the calculator works
   in, so `sin(30°)` is `1/2` in both. In degree mode (a setting) the `Builder` converts: `sin(30)` becomes
   `sin(30π/180)`, which the exact table turns into `1/2`, and an argument that *writes* π (`sin(π/6)`) is already
-  radians. Exact values exist at multiples of 15°; other angles stay as `sin(π/180)` with a decimal value beside them.
+  radians. Exact values exist at multiples of 15°; other angles stay as `sin(π/180)` in the tree.
+  An answer is written in the same unit it is read in: in degree mode `Typesetter` relabels the tree first
+  (`Expr.writtenInDegrees`), so `sin(πx/180)` is written `sin(x)`, `180·asin(x)/π` is written `asin(x)` and a radian
+  `atan(x)` from an antiderivative is written `π·atan(x)/180`. What is shown, copied or put back as input then means what
+  it says (before 1.3.0 an inverse function read back 180/π times too large).
 - **Approximation** evaluates the exact tree with 15 guard digits. Where an error is magnified it adds digits: the
   trigonometric and hyperbolic functions and powers get extra digits for large arguments (`cos(2·10^37)`), and a sum
   far below its largest term is treated as zero (`sin²1° + cos²1° − 1`).
