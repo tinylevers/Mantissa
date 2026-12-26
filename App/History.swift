@@ -135,6 +135,11 @@ final class HistoryStore {
   /// The longest name of a folder, in characters.
   static let folderNameLimit = 60
 
+  /// Whether a folder may not be called this: `temp` is the place that is no folder, and two of them could not be told apart.
+  static func isTempName(_ name: String) -> Bool {
+    cleaned(name, limit: folderNameLimit)?.caseInsensitiveCompare("temp") == .orderedSame
+  }
+
   /// Sets the note of a problem to `note`, trimmed and cut to `noteLimit`; no text takes the note away.
   func setNote(_ note: String?, of id: HistoryEntry.ID) {
     guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
@@ -158,7 +163,7 @@ final class HistoryStore {
   /// Makes a folder, or returns the one that already has this name (the case does not count). `nil` if the name is empty.
   @discardableResult
   func createFolder(named name: String) -> HistoryFolder? {
-    guard let name = Self.cleaned(name, limit: Self.folderNameLimit) else { return nil }
+    guard let name = Self.cleaned(name, limit: Self.folderNameLimit), !Self.isTempName(name) else { return nil }
     if let existing = folders.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) { return existing }
     let folder = HistoryFolder(name: name)
     folders.append(folder)
@@ -170,7 +175,7 @@ final class HistoryStore {
   @discardableResult
   func renameFolder(_ id: HistoryFolder.ID, to name: String) -> Bool {
     guard let index = folders.firstIndex(where: { $0.id == id }),
-      let name = Self.cleaned(name, limit: Self.folderNameLimit)
+      let name = Self.cleaned(name, limit: Self.folderNameLimit), !Self.isTempName(name)
     else { return false }
     if folders.contains(where: { $0.id != id && $0.name.caseInsensitiveCompare(name) == .orderedSame }) { return false }
     folders[index].name = name
@@ -326,7 +331,8 @@ final class HistoryStore {
     var result = HistoryImportResult()
     var folderIDs: [HistoryFolder.ID: HistoryFolder.ID] = [:]
     for folder in incoming.folders {
-      guard let name = Self.cleaned(folder.name, limit: Self.folderNameLimit) else { continue }
+      // The problems of a folder that cannot be made go to temp.
+      guard let name = Self.cleaned(folder.name, limit: Self.folderNameLimit), !Self.isTempName(name) else { continue }
       if let existing = folders.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
         folderIDs[folder.id] = existing.id
       } else {

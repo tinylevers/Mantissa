@@ -69,7 +69,11 @@ struct CalculatorScreen: View {
     .alert("New folder", isPresented: $asksForFolder) {
       TextField("Name", text: $newFolderName)
       Button("Create") {
-        if let folder = model.history.createFolder(named: newFolderName) { model.currentFolderID = folder.id }
+        if let folder = model.history.createFolder(named: newFolderName) {
+          model.currentFolderID = folder.id
+        } else if HistoryStore.isTempName(newFolderName) {
+          model.currentFolderID = nil
+        }
       }
       Button("Cancel", role: .cancel) {}
     }

@@ -357,6 +357,16 @@ final class HistoryOrganisationTests: XCTestCase {
     XCTAssertEqual(target.entries.count, 2)
   }
 
+  func testNoFolderCanBeCalledTemp() throws {
+    let store = sampleStore()
+    XCTAssertNil(store.createFolder(named: " Temp "))
+    let lab = try XCTUnwrap(store.createFolder(named: "Lab"))
+    XCTAssertFalse(store.renameFolder(lab.id, to: "TEMP"))
+    XCTAssertEqual(store.folders.map(\.name), ["Lab"])
+    XCTAssertTrue(HistoryStore.isTempName("temp"))
+    XCTAssertFalse(HistoryStore.isTempName("temp 2"))
+  }
+
   func testTheFileStillCallsFoldersLists() throws {
     let store = sampleStore()
     let lab = try XCTUnwrap(store.createFolder(named: "Lab"))

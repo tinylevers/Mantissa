@@ -68,7 +68,7 @@ simple as it is.
 
 ## The other screens
 
-- **History**: opened from the clock in the top bar, on the folder being worked in. Earlier problems with their answers, newest
+- **History**: opened from the clock in the top bar, narrowed to the folder being worked in if it is not temp. Earlier problems with their answers, newest
   first, grouped by day; the star keeps a problem; tapping one puts it back in the calculator.
 - **Graph**: shown under the answer when the input is a function of x, or an equation or inequality in x and y. It marks roots,
   extrema, intercepts and crossings (tap one to read it); tapping a curve reads its coordinates and holding then dragging

@@ -647,7 +647,11 @@ private struct HistoryEntryEditor: View {
     .alert("New folder", isPresented: $asksForFolder) {
       TextField("Name", text: $newFolderName)
       Button("Create") {
-        if let folder = store.createFolder(named: newFolderName) { store.assign(entryID, to: folder.id) }
+        if let folder = store.createFolder(named: newFolderName) {
+          store.assign(entryID, to: folder.id)
+        } else if HistoryStore.isTempName(newFolderName) {
+          store.assign(entryID, to: nil)
+        }
       }
       Button("Cancel", role: .cancel) {}
     }

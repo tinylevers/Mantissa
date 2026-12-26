@@ -27,7 +27,7 @@ a problem from a version 1 file gets its kind when the file is first read.
   words must all be found. It ignores case, spaces, round brackets and the typographic signs (`-` finds `−`, `/` finds `÷`, `x^2` finds
   `x²`), so `0.5` finds `1/2 = 0.5` and `sin` every problem with a sine.
 - **Chips**: *Saved*, a menu of the kinds (with how many problems each has), and a menu of the folders (all, temp, or one; the
-  history opens on the folder being worked in). Search and the three filters
+  history opens on the folder being worked in, or on all of them when that is temp). Search and the three filters
   combine: a problem is shown only if it passes all that are set. When something narrows the history a line says "12 of 87 problems",
   and when nothing is left the screen says so and offers to clear the filters.
 - **Grouping** by day (as before) or by kind, from the ellipsis menu; the choice is kept.
