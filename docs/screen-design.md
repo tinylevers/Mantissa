@@ -59,6 +59,8 @@ simple as it is.
   and the same place shows `123` to swap back; the letters keyboard has its own tabs and four rows on every page, so the
   keyboard is as tall as with the maths pages and the formula above it does not move.
 - **Angles**: radians are the default; `cos(30)` is radians and `cos(30°)` is degrees whatever the setting says.
+- **Copying**: hold the formula or the answer for Copy, Copy decimal and **Copy as LaTeX** (the body of a maths environment,
+  without the `$`; matrices need `amsmath`; a report is an `aligned` block, its captions in the app's language).
 - **Typing rules**: square brackets and braces are read as parentheses; `-3^2` is −9 and `(-3)^2` is 9; a percentage is a plain
   number (`10%` is 0.1).
 - **Look**: system greys and one teal accent, flat; a rounded keyboard panel; the answer on a soft card. The app icon is a radical sign

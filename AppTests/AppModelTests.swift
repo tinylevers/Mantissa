@@ -1061,4 +1061,27 @@ final class AppModelTests: XCTestCase {
     XCTAssertEqual(answer.exact.plainText, "asin(1/3)", "not 180asin(1/3)/π, which reads back 180/π times too large")
     XCTAssertEqual(answer.decimal?.plainText.hasPrefix("19.47"), true)
   }
+
+  func testTheFormulaAndTheAnswerCanBeCopiedAsLaTeX() async {
+    let model = makeModel()
+    model.press(.squareRoot)
+    type(model, "8")
+    model.press(.right)
+    XCTAssertEqual(model.inputLaTeX, "\\sqrt{8}")
+    _ = await answer(model)
+    XCTAssertEqual(model.copyable?.latex, "2\\sqrt{2}")
+    model.clearAll()
+    model.press(.function("stats"))
+    type(model, "1,2,3,4")
+    _ = await answer(model)
+    let report = model.copyable?.latex ?? ""
+    XCTAssertTrue(report.hasPrefix("\\begin{aligned}\n\\text{"), report)
+    XCTAssertTrue(report.hasSuffix("\n\\end{aligned}"), report)
+    model.clearAll()
+    UIPasteboard.general.string = "polyreg([[1,2],[2,5],[3,10],[4,17]],2)"
+    model.paste()
+    _ = await answer(model)
+    let curve = model.copyable?.latex ?? ""
+    XCTAssertTrue(curve.contains("a_{2} &= 1"), curve)
+  }
 }

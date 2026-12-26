@@ -415,7 +415,10 @@ private struct InputView: View {
     .contentShape(Rectangle())
     .contextMenu {
       if model.canPaste { Button("Paste", systemImage: "doc.on.clipboard") { model.paste() } }
-      if !editor.isEmpty { Button("Copy", systemImage: "doc.on.doc") { model.copyInput() } }
+      if !editor.isEmpty {
+        Button("Copy", systemImage: "doc.on.doc") { model.copyInput() }
+        Button("Copy as LaTeX", systemImage: "chevron.left.forwardslash.chevron.right") { model.copy(model.inputLaTeX) }
+      }
     }
   }
 
@@ -442,6 +445,7 @@ private struct ResultView: View {
         if let decimal = copyable.decimal {
           Button("Copy decimal", systemImage: "doc.on.doc") { model.copy(decimal) }
         }
+        Button("Copy as LaTeX", systemImage: "chevron.left.forwardslash.chevron.right") { model.copy(copyable.latex) }
         if copyable.canBeInput { Button("Use as input", systemImage: "arrow.up.left") { model.useAnswerAsInput() } }
       }
     }

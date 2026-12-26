@@ -53,7 +53,8 @@ Website: <https://tinylevers.pages.dev/mantissa/>
   keeps the latest). Each problem has a kind (arithmetic, algebra, calculus, matrices, statistics, …); search the problems,
   answers and notes, filter by kind, saved or folder, group by day or kind, give a problem a note, share problems as text, and export
   or import the history as a file. See [docs/history.md](docs/history.md).
-- **A maths keyboard.** Stacked fractions, roots and powers as you type; hold a key with a dot to slide to its alternatives.
+- **A maths keyboard.** Stacked fractions, roots and powers as you type; hold a key with a dot to slide to its alternatives. Undo
+  takes back a change, and a formula or an answer can be copied as LaTeX.
 - **For everyone.** Formulas are given to VoiceOver as words (fractions, roots and matrices included, in English and Japanese), the graph
   is described and offered as an audio graph, and it can be moved and zoomed by actions; the controls are large enough to hit; larger
   text and the setting that tells curves apart without colour are followed. This is checked by tests that read the accessibility tree and

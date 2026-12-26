@@ -52,6 +52,21 @@ struct SolutionsDisplay: Equatable {
     }.joined(separator: "\n")
   }
 
+  /// A report as LaTeX, its rows aligned at the equals signs.
+  var reportLaTeX: String? {
+    guard kind == .report else { return nil }
+    let rows = lines.map { line in
+      var value = line.exact.latex
+      if let decimal = line.decimal { value += " \\approx " + decimal.latex }
+      // A value with no exact form starts with its ≈, and a fitted curve with "y =".
+      let sign =
+        line.exact.first == .symbol("≈") ? "&" : line.exact.dropFirst().first == .symbol("=") ? "&:\\ " : "&= "
+      // A caption is a word, or the name of a coefficient (`a₂`).
+      return "\([MathNode.symbol(line.caption ?? "")].latex) \(sign)\(value)"
+    }
+    return "\\begin{aligned}\n" + rows.joined(separator: " \\\\\n") + "\n\\end{aligned}"
+  }
+
   /// The answer on one line, for the history.
   var summary: [MathNode] {
     switch kind {

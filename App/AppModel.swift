@@ -283,9 +283,14 @@ final class AppModel {
 
   func copyInput() { UIPasteboard.general.string = inputText }
 
+  /// What is typed as LaTeX, a line of source for each line.
+  var inputLaTeX: String { editor.lines.filter { !$0.isEmpty }.map(\.latex).joined(separator: " \\\\\n") }
+
   /// The texts the answer can be copied as: the exact one, and the decimal when there is one.
   struct Copyable: Equatable {
     var exact: String
+    /// The exact answer as LaTeX, without the maths delimiters.
+    var latex: String
     var decimal: String?
     /// Whether the answer is a formula that can replace the input.
     var canBeInput = false
@@ -297,10 +302,12 @@ final class AppModel {
       let nodes = answer.exact.isEmpty ? (answer.forms.first?.nodes ?? []) : answer.exact
       // When what was typed is already the exact answer (√2), that is what there is to copy.
       return Copyable(
-        exact: nodes.isEmpty ? inputText : nodes.plainText, decimal: answer.decimal?.plainText,
-        canBeInput: !nodes.isEmpty)
+        exact: nodes.isEmpty ? inputText : nodes.plainText, latex: nodes.isEmpty ? inputLaTeX : nodes.latex,
+        decimal: answer.decimal?.plainText, canBeInput: !nodes.isEmpty)
     case .solutions(let solutions):
-      return Copyable(exact: solutions.reportText ?? solutions.summary.plainText)
+      return Copyable(
+        exact: solutions.reportText ?? solutions.summary.plainText,
+        latex: solutions.reportLaTeX ?? solutions.summary.latex)
     default:
       return nil
     }
